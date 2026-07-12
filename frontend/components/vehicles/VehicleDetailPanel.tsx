@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { ExternalLink, FileText } from 'lucide-react';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { inr, num, fmtDate } from '@/lib/utils';
 import type { Vehicle } from '@/lib/types';
@@ -17,6 +18,12 @@ import { VehicleHistoryPrint } from '@/components/shared/PrintTemplates';
 interface FullVehicle extends Vehicle {
   trips?: { id: string; source: string; destination: string; status: string; createdAt: string }[];
   fuelLogs?: { id: string; liters: number; cost: number; date: string }[];
+}
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export default function VehicleDetailPanel({
@@ -86,6 +93,37 @@ export default function VehicleDetailPanel({
                   <div className="detail-panel__field">
                     <label>Region</label>
                     <span>{vehicle.region ?? '—'}</span>
+                  </div>
+
+                  <div>
+                    <label className="text-xs text-slate-400 dark:text-slate-500 font-medium uppercase tracking-wide">Documents</label>
+                    {vehicle.documents && vehicle.documents.length > 0 ? (
+                      <ul className="mt-2 flex flex-col gap-2">
+                        {vehicle.documents.map((document) => (
+                          <li key={document.id}>
+                            <a
+                              href={document.cloudinarySecureUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between gap-3 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <FileText className="size-4 shrink-0 text-slate-400" />
+                                <span className="min-w-0">
+                                  <span className="block truncate font-medium">{document.originalName}</span>
+                                  <span className="block text-xs text-slate-400 dark:text-slate-500">
+                                    {document.mimeType} · {formatBytes(document.bytes)}
+                                  </span>
+                                </span>
+                              </span>
+                              <ExternalLink className="size-4 shrink-0 text-slate-400" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">No documents.</p>
+                    )}
                   </div>
   
                   <div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { type ChangeEvent, useState } from 'react';
 import { type Resolver, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { vehicleSchema, type VehicleInput } from '@/lib/validations/vehicle';
@@ -10,11 +11,17 @@ import { Label } from '@/components/ui/label';
 
 interface Props {
   initial?: Vehicle;
-  onSubmit: (data: VehicleInput) => Promise<void>;
+  onSubmit: (data: VehicleInput, documents: File[]) => Promise<void>;
   onCancel: () => void;
 }
 
+const allowedDocumentTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+const maxDocumentSize = 10 * 1024 * 1024;
+const maxDocuments = 5;
+
 export default function VehicleForm({ initial, onSubmit, onCancel }: Props) {
+  const [documents, setDocuments] = useState<File[]>([]);
+  const [documentError, setDocumentError] = useState('');
   const {
     register,
     handleSubmit,
@@ -34,8 +41,40 @@ export default function VehicleForm({ initial, onSubmit, onCancel }: Props) {
       : { odometer: 0 },
   });
 
+  const handleDocumentsChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? []);
+
+    if (selected.length > maxDocuments) {
+      setDocuments([]);
+      setDocumentError(`Upload up to ${maxDocuments} documents.`);
+      return;
+    }
+
+    const invalidType = selected.find((file) => !allowedDocumentTypes.has(file.type));
+    if (invalidType) {
+      setDocuments([]);
+      setDocumentError('Documents must be PDF, JPG, PNG, or WebP files.');
+      return;
+    }
+
+    const oversized = selected.find((file) => file.size > maxDocumentSize);
+    if (oversized) {
+      setDocuments([]);
+      setDocumentError('Each document must be 10MB or smaller.');
+      return;
+    }
+
+    setDocuments(selected);
+    setDocumentError('');
+  };
+
+  const submit = handleSubmit((data) => {
+    if (documentError) return;
+    return onSubmit(data, documents);
+  });
+
   return (
-    <form className="entity-form" onSubmit={handleSubmit(onSubmit)}>
+    <form className="entity-form" onSubmit={submit}>
       <div className="form-grid">
         <div>
           <Label>Registration Number</Label>
@@ -71,6 +110,23 @@ export default function VehicleForm({ initial, onSubmit, onCancel }: Props) {
           <Input type="number" step="any" {...register('acquisitionCost')} />
           {errors.acquisitionCost && <p className="entity-form__error">{errors.acquisitionCost.message}</p>}
         </div>
+        {!initial && (
+          <div className="md:col-span-2">
+            <Label>Vehicle Documents</Label>
+            <Input
+              type="file"
+              multiple
+              accept="application/pdf,image/jpeg,image/png,image/webp"
+              onChange={handleDocumentsChange}
+            />
+            {documentError && <p className="entity-form__error">{documentError}</p>}
+            {documents.length > 0 && (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {documents.length} document{documents.length === 1 ? '' : 's'} selected
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <div className="form-modal__footer">
         <Button type="button" variant="outline" onClick={onCancel}>

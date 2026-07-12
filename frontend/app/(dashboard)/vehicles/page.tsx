@@ -33,7 +33,7 @@ export default function VehiclesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Vehicle | undefined>();
   const [retiring, setRetiring] = useState<Vehicle | null>(null);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<Vehicle | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,10 +52,17 @@ export default function VehiclesPage() {
     queueMicrotask(() => { void load(); });
   }, [load]);
 
-  const submit = async (data: VehicleInput) => {
+  const submit = async (data: VehicleInput, documents: File[]) => {
     try {
       if (editing) await api.put(`/vehicles/${editing.id}`, data);
-      else await api.post('/vehicles', data);
+      else if (documents.length > 0) {
+        const formData = new FormData();
+        Object.entries(data).forEach(([key, value]) => {
+          if (value != null) formData.append(key, String(value));
+        });
+        documents.forEach((document) => formData.append('documents', document));
+        await api.post('/vehicles', formData);
+      } else await api.post('/vehicles', data);
       setModalOpen(false);
       setEditing(undefined);
       await load();
