@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 import { getPagination, paginated } from '../lib/pagination';
+import { sendCompanyMail } from '../lib/mailer';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -82,4 +85,32 @@ export const updateDriver = asyncHandler(async (req: Request, res: Response) => 
     },
   });
   res.json(driver);
+});
+
+// Send a license-expiry reminder email to an address supplied by the caller
+// (the Fleet Manager types the recipient in a popup). Sent via the company's
+// admin-configured SMTP.
+export const sendLicenseReminder = asyncHandler(async (req: Request, res: Response) => {
+  const cid = companyId(req);
+  const email = str(req.body?.email)?.trim();
+  if (!email || !EMAIL_RE.test(email)) throw new ApiError(400, 'A valid recipient email is required');
+
+  const driver = await prisma.driver.findFirst({ where: { id: str(req.params.id), companyId: cid } });
+  if (!driver) throw new ApiError(404, 'Driver not found');
+
+  const expiry = driver.licenseExpiry;
+  const days = Math.ceil((expiry.getTime() - Date.now()) / 86400000);
+  const expiryStr = expiry.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const when = days < 0 ? `expired ${Math.abs(days)} day(s) ago` : days === 0 ? 'expires today' : `expires in ${days} day(s)`;
+
+  const subject = `License renewal reminder — ${driver.name} (${when})`;
+  const text =
+    `Dear ${driver.name},\n\n` +
+    `This is a reminder that your driving license ${driver.licenseNumber} ` +
+    `(category ${driver.licenseCategory}) ${when}, on ${expiryStr}.\n\n` +
+    `Please renew it at the earliest to avoid disruption to your assignments.\n\n` +
+    `Regards,\nFleet Operations`;
+
+  await sendCompanyMail(cid, { to: email, subject, text });
+  res.json({ ok: true, to: email });
 });

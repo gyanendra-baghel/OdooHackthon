@@ -11,6 +11,9 @@ import FormModal from '@/components/shared/FormModal';
 import DriverTable from '@/components/drivers/DriverTable';
 import DriverForm from '@/components/drivers/DriverForm';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { fmtDate, expiryTier } from '@/lib/utils';
 import { DriverProfilePrint } from '@/components/shared/PrintTemplates';
 
 export default function DriversPage() {
@@ -30,6 +33,13 @@ export default function DriversPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Driver | undefined>();
   const [printingDriver, setPrintingDriver] = useState<Driver | null>(null);
+
+  // License reminder dialog
+  const [reminderDriver, setReminderDriver] = useState<Driver | null>(null);
+  const [reminderEmail, setReminderEmail] = useState('');
+  const [reminderSending, setReminderSending] = useState(false);
+  const [reminderError, setReminderError] = useState('');
+  const [reminderSent, setReminderSent] = useState('');
 
   useEffect(() => {
     if (printingDriver) {
@@ -84,9 +94,33 @@ export default function DriversPage() {
     }
   };
 
+  const openReminder = (d: Driver) => {
+    setReminderDriver(d);
+    setReminderEmail('');
+    setReminderError('');
+    setReminderSent('');
+  };
+
+  const sendReminder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reminderDriver) return;
+    setReminderSending(true);
+    setReminderError('');
+    try {
+      await api.post(`/drivers/${reminderDriver.id}/license-reminder`, { email: reminderEmail.trim() });
+      setReminderSent(`Reminder sent to ${reminderEmail.trim()}.`);
+      setReminderDriver(null);
+    } catch (err) {
+      setReminderError(apiError(err));
+    } finally {
+      setReminderSending(false);
+    }
+  };
+
   return (
     <div>
       {error && <p className="entity-form__error mb-4">{error}</p>}
+      {reminderSent && <p className="mb-4 text-sm text-green-600">{reminderSent}</p>}
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <FilterBar
@@ -120,6 +154,7 @@ export default function DriversPage() {
         onEdit={(d) => { setEditing(d); setModalOpen(true); }}
         onSetStatus={setStatusFor}
         onPrint={setPrintingDriver}
+        onSendReminder={openReminder}
       />
 
       <FormModal
@@ -128,6 +163,45 @@ export default function DriversPage() {
         onClose={() => { setModalOpen(false); setEditing(undefined); }}
       >
         <DriverForm initial={editing} onSubmit={submit} onCancel={() => { setModalOpen(false); setEditing(undefined); }} />
+      </FormModal>
+
+      <FormModal
+        title="Send License Reminder"
+        isOpen={!!reminderDriver}
+        onClose={() => setReminderDriver(null)}
+      >
+        {reminderDriver && (
+          <form onSubmit={sendReminder} className="entity-form">
+            <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+              <p className="font-medium text-foreground">{reminderDriver.name}</p>
+              <p className="text-muted-foreground">
+                License {reminderDriver.licenseNumber} —{' '}
+                <span className={`expiry-badge expiry-badge--${expiryTier(reminderDriver.licenseExpiry)}`}>
+                  expires {fmtDate(reminderDriver.licenseExpiry)}
+                </span>
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="reminderEmail">Recipient email</Label>
+              <Input
+                id="reminderEmail"
+                type="email"
+                value={reminderEmail}
+                onChange={(e) => setReminderEmail(e.target.value)}
+                placeholder="driver@example.com"
+                required
+                autoFocus
+              />
+            </div>
+            {reminderError && <p className="entity-form__error">{reminderError}</p>}
+            <div className="form-modal__footer">
+              <Button type="button" variant="outline" onClick={() => setReminderDriver(null)}>Cancel</Button>
+              <Button type="submit" disabled={reminderSending}>
+                {reminderSending ? 'Sending…' : 'Send email'}
+              </Button>
+            </div>
+          </form>
+        )}
       </FormModal>
 
       {printingDriver && <DriverProfilePrint driver={printingDriver} />}
