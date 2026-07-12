@@ -10,6 +10,9 @@ import {
   Fuel,
   BarChart3,
   LogOut,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import NavItem from './NavItem';
 import { signOut, useSession } from '@/lib/auth-client';
@@ -26,7 +29,15 @@ const NAV = [
   { href: '/reports', label: 'Reports', icon: BarChart3 },
 ];
 
-export default function Sidebar() {
+interface Props {
+  expanded: boolean;
+  pinned: boolean;
+  onEnter: () => void;
+  onLeave: () => void;
+  onTogglePin: () => void;
+}
+
+export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePin }: Props) {
   const router = useRouter();
   const { data: session } = useSession();
   const user = session?.user as { name?: string; email?: string; role?: Role } | undefined;
@@ -37,22 +48,55 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="sidebar">
-      <div className="sidebar__logo">TransitOps</div>
-      <nav className="sidebar__nav">
+    <aside
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      className={`fixed top-4 bottom-4 left-4 z-30 bg-white border border-slate-200 rounded-xl shadow-sm
+        flex flex-col overflow-hidden transition-[width] duration-300 ease-in-out ${expanded ? 'w-56' : 'w-16'}`}
+    >
+      {/* Logo + pin toggle */}
+      <div className="flex items-center h-14 px-3 border-b border-slate-200 gap-2 shrink-0">
+        <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded-md bg-blue-600 text-white">
+          <Truck size={18} />
+        </div>
+        <span
+          className={`text-base font-bold text-slate-800 tracking-tight whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
+            expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+          }`}
+        >
+          TransitOps
+        </span>
+        <button
+          onClick={onTogglePin}
+          title={pinned ? 'Unpin sidebar' : 'Keep sidebar open'}
+          className={`ml-auto action-menu__trigger shrink-0 ${expanded ? '' : 'hidden'}`}
+        >
+          {pinned ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+        </button>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 flex flex-col gap-0.5 px-2">
         {NAV.map((n) => (
-          <NavItem key={n.href} {...n} />
+          <NavItem key={n.href} {...n} expanded={expanded} />
         ))}
       </nav>
-      <div className="sidebar__footer">
-        <div className="flex flex-col gap-2">
-          <div>
-            <div className="text-slate-700 font-medium truncate">{user?.name ?? 'User'}</div>
-            <div className="text-slate-400 truncate">{user?.role ? ROLE_LABEL[user.role] : ''}</div>
-          </div>
-          <button className="btn-secondary justify-center" onClick={handleSignOut}>
-            <LogOut size={14} /> Sign out
+
+      {/* Footer */}
+      <div className="border-t border-slate-200 p-2 flex flex-col gap-2 shrink-0">
+        <div className={`flex items-center gap-1 ${expanded ? 'justify-start' : 'flex-col'}`}>
+          {/* Dark mode — disabled for now */}
+          <button
+            disabled
+            title="Dark mode (coming soon)"
+            className="action-menu__trigger opacity-40 cursor-not-allowed"
+          >
+            <Moon size={16} />
           </button>
+          <button onClick={handleSignOut} title="Sign out" className="action-menu__trigger">
+            <LogOut size={16} />
+          </button>
+          {expanded && <span className="text-xs text-slate-400 ml-1">Sign out</span>}
         </div>
       </div>
     </aside>
