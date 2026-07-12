@@ -11,6 +11,7 @@ import FuelLogForm from '@/components/fuel/FuelLogForm';
 import ExpenseTable from '@/components/fuel/ExpenseTable';
 import ExpenseForm from '@/components/fuel/ExpenseForm';
 import { Button } from '@/components/ui/button';
+import { inr } from '@/lib/utils';
 
 export default function FuelPage() {
   const [fuel, setFuel] = useState<FuelLog[]>([]);
@@ -19,6 +20,10 @@ export default function FuelPage() {
   const [error, setError] = useState('');
   const [fuelOpen, setFuelOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
+
+  const totalFuelCost = fuel.reduce((acc, f) => acc + (Number(f.cost) || 0), 0);
+  const totalExpenseCost = expenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+  const grandTotalCost = totalFuelCost + totalExpenseCost;
 
   const load = useCallback(() => {
     setLoading(true);
@@ -75,6 +80,12 @@ export default function FuelPage() {
           }
         >
           <FuelLogTable data={fuel} isLoading={loading} />
+          <div className="mt-4 flex justify-end border-t border-border pt-3">
+            <div className="text-sm font-medium text-muted-foreground">
+              Total Fuel Cost:{' '}
+              <span className="font-bold text-foreground ml-1">{inr(totalFuelCost)}</span>
+            </div>
+          </div>
         </SectionCard>
 
         <SectionCard
@@ -86,7 +97,20 @@ export default function FuelPage() {
           }
         >
           <ExpenseTable data={expenses} isLoading={loading} />
+          <div className="mt-4 flex justify-end border-t border-border pt-3">
+            <div className="text-sm font-medium text-muted-foreground">
+              Total Expense Cost:{' '}
+              <span className="font-bold text-foreground ml-1">{inr(totalExpenseCost)}</span>
+            </div>
+          </div>
         </SectionCard>
+
+        <div className="flex justify-end rounded-lg border border-border bg-card p-4 shadow-sm">
+          <div className="text-base font-medium text-muted-foreground">
+            Total Combined Cost:{' '}
+            <span className="font-bold text-foreground ml-2 text-lg">{inr(grandTotalCost)}</span>
+          </div>
+        </div>
       </div>
 
       <FormModal title="New Fuel Log" isOpen={fuelOpen} onClose={() => setFuelOpen(false)}>

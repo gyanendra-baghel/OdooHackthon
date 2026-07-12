@@ -83,7 +83,6 @@ export default function MaintenanceForm({
         <Input type="number" step="any" {...register('cost')} />
         {errors.cost && <p className="entity-form__error">{errors.cost.message}</p>}
       </div>
-      <p className="text-xs text-slate-400 dark:text-slate-500">Creating a log sets the vehicle to IN_SHOP.</p>
       <div className="form-modal__footer">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
