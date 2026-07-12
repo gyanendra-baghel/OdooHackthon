@@ -34,6 +34,7 @@ export interface Role {
   _count?: { users: number };
 }
 
+
 export interface CurrentUser {
   id: string;
   email: string;
@@ -43,6 +44,17 @@ export interface CurrentUser {
   roleId: string | null;
   roleName: string | null;
   permissions: string[];
+}
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  platformRole: PlatformRole;
+  companyId: string;
+  roleId: string | null;
+  role?: { name: string } | null;
+  createdAt?: string;
 }
 
 export interface CompanySettingsPayload {
