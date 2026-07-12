@@ -1,0 +1,139 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, apiError } from '@/lib/api';
+import { useSession } from '@/lib/auth-client';
+import type { Role, Vehicle } from '@/lib/types';
+import type { VehicleInput } from '@/lib/validations/vehicle';
+import PageHeader from '@/components/shared/PageHeader';
+import FilterBar from '@/components/shared/FilterBar';
+import FormModal from '@/components/shared/FormModal';
+import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import VehicleTable from '@/components/vehicles/VehicleTable';
+import VehicleForm from '@/components/vehicles/VehicleForm';
+import VehicleDetailPanel from '@/components/vehicles/VehicleDetailPanel';
+
+export default function VehiclesPage() {
+  const { data: session } = useSession();
+  const canManage = (session?.user as { role?: Role } | undefined)?.role === 'FLEET_MANAGER';
+
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Vehicle | undefined>();
+  const [retiring, setRetiring] = useState<Vehicle | null>(null);
+  const [detail, setDetail] = useState<any>(null);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    api
+      .get<Vehicle[]>('/vehicles')
+      .then((r) => setVehicles(r.data))
+      .catch((e) => setError(apiError(e)))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => load(), [load]);
+
+  const filtered = useMemo(
+    () =>
+      vehicles.filter(
+        (v) =>
+          (!status || v.status === status) &&
+          (!search ||
+            `${v.name} ${v.registrationNumber} ${v.type}`.toLowerCase().includes(search.toLowerCase()))
+      ),
+    [vehicles, search, status]
+  );
+
+  const submit = async (data: VehicleInput) => {
+    try {
+      if (editing) await api.put(`/vehicles/${editing.id}`, data);
+      else await api.post('/vehicles', data);
+      setModalOpen(false);
+      setEditing(undefined);
+      load();
+    } catch (e) {
+      setError(apiError(e));
+    }
+  };
+
+  const retire = async () => {
+    if (!retiring) return;
+    try {
+      await api.delete(`/vehicles/${retiring.id}`);
+      setRetiring(null);
+      load();
+    } catch (e) {
+      setError(apiError(e));
+    }
+  };
+
+  const view = async (v: Vehicle) => {
+    setDetail(v);
+    try {
+      const r = await api.get(`/vehicles/${v.id}`);
+      setDetail(r.data);
+    } catch {
+      /* keep basic */
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Vehicles"
+        subtitle={`${vehicles.length} in fleet`}
+        action={canManage ? { label: '+ New Vehicle', onClick: () => { setEditing(undefined); setModalOpen(true); } } : undefined}
+      />
+      {error && <p className="entity-form__error mb-4">{error}</p>}
+
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder="Search vehicles..."
+        values={{ status }}
+        onChange={(_k, v) => setStatus(v)}
+        filters={[
+          {
+            key: 'status',
+            label: 'Status',
+            options: ['AVAILABLE', 'ON_TRIP', 'IN_SHOP', 'RETIRED'].map((s) => ({ label: s, value: s })),
+          },
+        ]}
+      />
+
+      <VehicleTable
+        data={filtered}
+        isLoading={loading}
+        canManage={canManage}
+        onEdit={(v) => { setEditing(v); setModalOpen(true); }}
+        onRetire={setRetiring}
+        onView={view}
+      />
+
+      <FormModal
+        title={editing ? 'Edit Vehicle' : 'New Vehicle'}
+        isOpen={modalOpen}
+        onClose={() => { setModalOpen(false); setEditing(undefined); }}
+      >
+        <VehicleForm initial={editing} onSubmit={submit} onCancel={() => { setModalOpen(false); setEditing(undefined); }} />
+      </FormModal>
+
+      <ConfirmDialog
+        title="Retire vehicle?"
+        description={retiring ? `${retiring.name} (${retiring.registrationNumber}) will be marked RETIRED and removed from dispatch.` : ''}
+        isOpen={!!retiring}
+        variant="destructive"
+        confirmLabel="Retire"
+        onConfirm={retire}
+        onCancel={() => setRetiring(null)}
+      />
+
+      <VehicleDetailPanel vehicle={detail} onClose={() => setDetail(null)} />
+    </div>
+  );
+}

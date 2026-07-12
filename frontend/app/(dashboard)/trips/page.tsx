@@ -1,0 +1,168 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, apiError } from '@/lib/api';
+import { useSession } from '@/lib/auth-client';
+import type { Role, Trip } from '@/lib/types';
+import type { TripInput } from '@/lib/validations/trip';
+import PageHeader from '@/components/shared/PageHeader';
+import FilterBar from '@/components/shared/FilterBar';
+import FormModal from '@/components/shared/FormModal';
+import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import TripTable from '@/components/trips/TripTable';
+import TripForm from '@/components/trips/TripForm';
+import DispatchConfirmDialog from '@/components/trips/DispatchConfirmDialog';
+
+export default function TripsPage() {
+  const { data: session } = useSession();
+  const role = (session?.user as { role?: Role } | undefined)?.role;
+  const canManage = role === 'FLEET_MANAGER' || role === 'DISPATCHER';
+
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [dispatching, setDispatching] = useState<Trip | null>(null);
+  const [cancelling, setCancelling] = useState<Trip | null>(null);
+  const [completing, setCompleting] = useState<Trip | null>(null);
+  const [completeForm, setCompleteForm] = useState({ finalOdometer: '', fuelConsumed: '', revenue: '' });
+
+  const load = useCallback(() => {
+    setLoading(true);
+    api
+      .get<Trip[]>('/trips')
+      .then((r) => setTrips(r.data))
+      .catch((e) => setError(apiError(e)))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => load(), [load]);
+
+  const filtered = useMemo(() => trips.filter((t) => !status || t.status === status), [trips, status]);
+
+  const act = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      load();
+    } catch (e) {
+      setError(apiError(e));
+    }
+  };
+
+  const create = async (data: TripInput) => {
+    try {
+      await api.post('/trips', data);
+      setCreateOpen(false);
+      load();
+    } catch (e) {
+      setError(apiError(e));
+    }
+  };
+
+  const doComplete = async () => {
+    if (!completing) return;
+    const body: Record<string, number> = {};
+    if (completeForm.finalOdometer) body.finalOdometer = Number(completeForm.finalOdometer);
+    if (completeForm.fuelConsumed) body.fuelConsumed = Number(completeForm.fuelConsumed);
+    if (completeForm.revenue) body.revenue = Number(completeForm.revenue);
+    await act(() => api.put(`/trips/${completing.id}/complete`, body));
+    setCompleting(null);
+    setCompleteForm({ finalOdometer: '', fuelConsumed: '', revenue: '' });
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Trips"
+        subtitle={`${trips.length} trips`}
+        action={canManage ? { label: '+ New Trip', onClick: () => setCreateOpen(true) } : undefined}
+      />
+      {error && <p className="entity-form__error mb-4">{error}</p>}
+
+      <FilterBar
+        values={{ status }}
+        onChange={(_k, v) => setStatus(v)}
+        filters={[
+          {
+            key: 'status',
+            label: 'Status',
+            options: ['DRAFT', 'DISPATCHED', 'COMPLETED', 'CANCELLED'].map((s) => ({ label: s, value: s })),
+          },
+        ]}
+      />
+
+      <TripTable
+        data={filtered}
+        isLoading={loading}
+        canManage={canManage}
+        onDispatch={setDispatching}
+        onComplete={setCompleting}
+        onCancel={setCancelling}
+      />
+
+      <FormModal title="New Trip" isOpen={createOpen} onClose={() => setCreateOpen(false)}>
+        <TripForm onSubmit={create} onCancel={() => setCreateOpen(false)} />
+      </FormModal>
+
+      <DispatchConfirmDialog
+        trip={dispatching}
+        onCancel={() => setDispatching(null)}
+        onConfirm={async () => {
+          if (dispatching) await act(() => api.put(`/trips/${dispatching.id}/dispatch`));
+          setDispatching(null);
+        }}
+      />
+
+      <ConfirmDialog
+        title="Cancel this trip?"
+        description={cancelling ? `${cancelling.source} → ${cancelling.destination} will be cancelled.` : ''}
+        isOpen={!!cancelling}
+        variant="destructive"
+        confirmLabel="Cancel trip"
+        onConfirm={async () => {
+          if (cancelling) await act(() => api.put(`/trips/${cancelling.id}/cancel`));
+          setCancelling(null);
+        }}
+        onCancel={() => setCancelling(null)}
+      />
+
+      <FormModal title="Complete Trip" isOpen={!!completing} onClose={() => setCompleting(null)}>
+        <div className="entity-form">
+          <div>
+            <label>Final Odometer (km)</label>
+            <input
+              type="number"
+              value={completeForm.finalOdometer}
+              onChange={(e) => setCompleteForm((f) => ({ ...f, finalOdometer: e.target.value }))}
+            />
+          </div>
+          <div>
+            <label>Fuel Consumed (L)</label>
+            <input
+              type="number"
+              value={completeForm.fuelConsumed}
+              onChange={(e) => setCompleteForm((f) => ({ ...f, fuelConsumed: e.target.value }))}
+            />
+          </div>
+          <div>
+            <label>Revenue (₹)</label>
+            <input
+              type="number"
+              value={completeForm.revenue}
+              onChange={(e) => setCompleteForm((f) => ({ ...f, revenue: e.target.value }))}
+            />
+          </div>
+          <div className="form-modal__footer">
+            <button className="btn-secondary" onClick={() => setCompleting(null)}>
+              Cancel
+            </button>
+            <button className="btn-primary" onClick={doComplete}>
+              Complete trip
+            </button>
+          </div>
+        </div>
+      </FormModal>
+    </div>
+  );
+}

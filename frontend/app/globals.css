@@ -1,26 +1,296 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* ─── Base ─────────────────────────────────────────── */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-slate-50 text-slate-800 font-sans antialiased;
+}
+
+@layer components {
+  /* ─── Layout ─────────────────────────────────────── */
+  .sidebar {
+    @apply fixed left-0 top-0 h-screen w-56 bg-white border-r border-slate-200 flex flex-col z-20;
+  }
+  .sidebar__logo {
+    @apply px-5 py-4 border-b border-slate-200 text-base font-bold text-slate-800 tracking-tight;
+  }
+  .sidebar__nav {
+    @apply flex-1 overflow-y-auto py-3 flex flex-col gap-0.5 px-2;
+  }
+  .sidebar__footer {
+    @apply px-4 py-3 border-t border-slate-200 text-xs text-slate-500;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors;
+  }
+  .nav-item--active {
+    @apply bg-blue-50 text-blue-700 font-medium hover:bg-blue-50;
+  }
+
+  .topbar {
+    @apply h-12 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-10;
+  }
+
+  /* ─── Page Shell ─────────────────────────────────── */
+  .page-header {
+    @apply flex items-center justify-between mb-6;
+  }
+  .page-header__title {
+    @apply text-lg font-semibold text-slate-800;
+  }
+  .page-header__subtitle {
+    @apply text-sm text-slate-500;
+  }
+  .page-header__action {
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors cursor-pointer;
+  }
+
+  .section-card {
+    @apply bg-white border border-slate-200 rounded-lg p-5;
+  }
+  .section-card__title {
+    @apply text-sm font-semibold text-slate-600 mb-4;
+  }
+
+  /* ─── KPI ────────────────────────────────────────── */
+  .kpi-row {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6;
+  }
+  .kpi-card {
+    @apply bg-white border border-slate-200 rounded-lg px-5 py-4 flex flex-col gap-1;
+  }
+  .kpi-card__value {
+    @apply text-3xl font-bold text-slate-800 leading-none;
+  }
+  .kpi-card__label {
+    @apply text-sm text-slate-500;
+  }
+  .kpi-card__delta {
+    @apply text-xs font-medium mt-1;
+  }
+  .kpi-card__delta--up {
+    @apply text-green-600;
+  }
+  .kpi-card__delta--down {
+    @apply text-red-600;
+  }
+
+  .sparkline {
+    @apply mt-2;
+  }
+  .skeleton-kpi {
+    @apply border border-slate-200 rounded-lg px-5 py-4 h-28 animate-pulse bg-slate-100;
+  }
+
+  /* ─── Status Badge ───────────────────────────────── */
+  .status-badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium;
+  }
+  .status-badge--green {
+    @apply bg-green-50 text-green-700 ring-1 ring-green-200;
+  }
+  .status-badge--blue {
+    @apply bg-blue-50 text-blue-700 ring-1 ring-blue-200;
+  }
+  .status-badge--amber {
+    @apply bg-amber-50 text-amber-700 ring-1 ring-amber-200;
+  }
+  .status-badge--red {
+    @apply bg-red-50 text-red-700 ring-1 ring-red-200;
+  }
+  .status-badge--slate {
+    @apply bg-slate-100 text-slate-600 ring-1 ring-slate-200;
+  }
+
+  /* ─── License Expiry Badge ───────────────────────── */
+  .expiry-badge {
+    @apply text-xs font-medium;
+  }
+  .expiry-badge--ok {
+    @apply text-green-600;
+  }
+  .expiry-badge--warning {
+    @apply text-amber-600;
+  }
+  .expiry-badge--expired {
+    @apply text-red-600 font-semibold;
+  }
+
+  /* ─── Data Table ─────────────────────────────────── */
+  .data-table {
+    @apply w-full text-sm border-collapse;
+  }
+  .data-table__header {
+    @apply sticky top-0 bg-white z-10;
+  }
+  .data-table__header th {
+    @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-200 whitespace-nowrap;
+  }
+  .data-table__header th.numeric {
+    @apply text-right;
+  }
+  .data-table__row {
+    @apply border-b border-slate-100 hover:bg-slate-50 transition-colors;
+  }
+  .data-table__cell {
+    @apply px-4 py-3 text-slate-700 align-middle;
+  }
+  .data-table__cell.numeric {
+    @apply text-right tabular-nums;
+  }
+
+  .skeleton-row {
+    @apply animate-pulse;
+  }
+  .skeleton-cell {
+    @apply px-4 py-3;
+  }
+  .skeleton-cell span {
+    @apply block h-4 bg-slate-200 rounded;
+  }
+
+  /* ─── Filter Bar ─────────────────────────────────── */
+  .filter-bar {
+    @apply flex items-center gap-3 mb-4 flex-wrap;
+  }
+  .filter-bar input[type='search'] {
+    @apply h-9 px-3 text-sm border border-slate-200 rounded-md bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500;
+  }
+  .filter-bar select {
+    @apply h-9 px-3 text-sm border border-slate-200 rounded-md bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500;
+  }
+
+  /* ─── Action Menu ────────────────────────────────── */
+  .action-menu {
+    @apply relative inline-block;
+  }
+  .action-menu__trigger {
+    @apply inline-flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer;
+  }
+  .action-menu__content {
+    @apply min-w-40 bg-white border border-slate-200 rounded-md shadow-sm py-1 z-50;
+  }
+  .action-menu__item {
+    @apply flex w-full items-center px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer outline-none;
+  }
+  .action-menu__item--destructive {
+    @apply text-red-600 hover:bg-red-50;
+  }
+
+  /* ─── Dialog / Modal ─────────────────────────────── */
+  .dialog-overlay {
+    @apply fixed inset-0 bg-slate-900/40 z-40;
+  }
+  .dialog-content {
+    @apply fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-lg border border-slate-200 shadow-sm p-6 z-50 max-h-[90vh] overflow-y-auto;
+  }
+  .form-modal__header {
+    @apply text-base font-semibold text-slate-800 mb-4;
+  }
+  .form-modal__body {
+    @apply flex flex-col gap-4;
+  }
+  .form-modal__footer {
+    @apply flex justify-end gap-2 mt-6 pt-4 border-t border-slate-200;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 cursor-pointer;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-md hover:bg-slate-50 transition-colors cursor-pointer;
+  }
+  .btn-danger {
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors cursor-pointer;
+  }
+
+  /* ─── Entity Form Fields ─────────────────────────── */
+  .entity-form {
+    @apply flex flex-col gap-4;
+  }
+  .entity-form label {
+    @apply block text-xs font-medium text-slate-600 mb-1;
+  }
+  .entity-form input,
+  .entity-form select,
+  .entity-form textarea {
+    @apply w-full h-9 px-3 text-sm border border-slate-200 rounded-md bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500;
+  }
+  .entity-form textarea {
+    @apply h-auto py-2;
+  }
+  .entity-form__error {
+    @apply text-xs text-red-600 mt-1;
+  }
+  .form-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-4;
+  }
+
+  /* ─── Confirm Dialog ─────────────────────────────── */
+  .confirm-dialog__title {
+    @apply text-base font-semibold text-slate-800;
+  }
+  .confirm-dialog__desc {
+    @apply text-sm text-slate-500 mt-1;
+  }
+
+  /* ─── Trip Status Stepper ────────────────────────── */
+  .status-stepper {
+    @apply flex items-center gap-0 mb-4;
+  }
+  .status-stepper__step {
+    @apply flex items-center gap-1.5 text-xs text-slate-400;
+  }
+  .status-stepper__step--done {
+    @apply text-green-600;
+  }
+  .status-stepper__step--active {
+    @apply text-blue-700 font-semibold;
+  }
+  .status-stepper__divider {
+    @apply w-8 h-px bg-slate-200 mx-1;
+  }
+
+  /* ─── Empty State ────────────────────────────────── */
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-14 text-slate-400 gap-2;
+  }
+  .empty-state p {
+    @apply text-sm;
+  }
+
+  /* ─── Detail Panel ───────────────────────────────── */
+  .detail-panel {
+    @apply flex flex-col gap-5 p-1;
+  }
+  .detail-panel__field {
+    @apply flex flex-col gap-0.5;
+  }
+  .detail-panel__field label {
+    @apply text-xs text-slate-400 font-medium uppercase tracking-wide;
+  }
+  .detail-panel__field span {
+    @apply text-sm text-slate-800 font-medium;
+  }
+
+  /* ─── Fleet Donut ────────────────────────────────── */
+  .fleet-donut {
+    @apply flex items-center justify-center;
+  }
+
+  /* ─── Export Button ──────────────────────────────── */
+  .export-btn {
+    @apply inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 transition-colors font-medium cursor-pointer;
+  }
+
+  /* ─── Auth ───────────────────────────────────────── */
+  .auth-shell {
+    @apply min-h-screen flex items-center justify-center bg-slate-50 p-4;
+  }
+  .auth-card {
+    @apply w-full max-w-sm bg-white border border-slate-200 rounded-lg p-8 flex flex-col gap-5;
+  }
 }

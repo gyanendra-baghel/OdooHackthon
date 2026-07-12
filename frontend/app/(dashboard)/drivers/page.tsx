@@ -1,0 +1,110 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, apiError } from '@/lib/api';
+import { useSession } from '@/lib/auth-client';
+import type { Driver, Role } from '@/lib/types';
+import type { DriverInput } from '@/lib/validations/driver';
+import PageHeader from '@/components/shared/PageHeader';
+import FilterBar from '@/components/shared/FilterBar';
+import FormModal from '@/components/shared/FormModal';
+import DriverTable from '@/components/drivers/DriverTable';
+import DriverForm from '@/components/drivers/DriverForm';
+
+export default function DriversPage() {
+  const { data: session } = useSession();
+  const role = (session?.user as { role?: Role } | undefined)?.role;
+  const canManage = role === 'FLEET_MANAGER' || role === 'SAFETY_OFFICER';
+
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Driver | undefined>();
+
+  const load = useCallback(() => {
+    setLoading(true);
+    api
+      .get<Driver[]>('/drivers')
+      .then((r) => setDrivers(r.data))
+      .catch((e) => setError(apiError(e)))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => load(), [load]);
+
+  const filtered = useMemo(
+    () =>
+      drivers.filter(
+        (d) =>
+          (!status || d.status === status) &&
+          (!search || `${d.name} ${d.licenseNumber}`.toLowerCase().includes(search.toLowerCase()))
+      ),
+    [drivers, search, status]
+  );
+
+  const submit = async (data: DriverInput) => {
+    try {
+      if (editing) await api.put(`/drivers/${editing.id}`, data);
+      else await api.post('/drivers', data);
+      setModalOpen(false);
+      setEditing(undefined);
+      load();
+    } catch (e) {
+      setError(apiError(e));
+    }
+  };
+
+  const setStatusFor = async (d: Driver, newStatus: string) => {
+    try {
+      await api.put(`/drivers/${d.id}`, { status: newStatus });
+      load();
+    } catch (e) {
+      setError(apiError(e));
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Drivers"
+        subtitle={`${drivers.length} drivers`}
+        action={canManage ? { label: '+ New Driver', onClick: () => { setEditing(undefined); setModalOpen(true); } } : undefined}
+      />
+      {error && <p className="entity-form__error mb-4">{error}</p>}
+
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder="Search drivers..."
+        values={{ status }}
+        onChange={(_k, v) => setStatus(v)}
+        filters={[
+          {
+            key: 'status',
+            label: 'Status',
+            options: ['AVAILABLE', 'ON_TRIP', 'OFF_DUTY', 'SUSPENDED'].map((s) => ({ label: s, value: s })),
+          },
+        ]}
+      />
+
+      <DriverTable
+        data={filtered}
+        isLoading={loading}
+        canManage={canManage}
+        onEdit={(d) => { setEditing(d); setModalOpen(true); }}
+        onSetStatus={setStatusFor}
+      />
+
+      <FormModal
+        title={editing ? 'Edit Driver' : 'New Driver'}
+        isOpen={modalOpen}
+        onClose={() => { setModalOpen(false); setEditing(undefined); }}
+      >
+        <DriverForm initial={editing} onSubmit={submit} onCancel={() => { setModalOpen(false); setEditing(undefined); }} />
+      </FormModal>
+    </div>
+  );
+}
