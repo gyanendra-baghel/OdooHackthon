@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 import { getPagination, paginated } from '../lib/pagination';
+import { sendCsv } from '../lib/csv';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -130,4 +131,14 @@ export const cancelTrip = asyncHandler(async (req: Request, res: Response) => {
     prisma.driver.update({ where: { id: trip.driverId }, data: { status: 'AVAILABLE' } }),
   ]);
   res.json(updated);
+});
+
+export const exportTripsCsv = asyncHandler(async (req: Request, res: Response) => {
+  const { status } = req.query;
+  const where = { companyId: companyId(req), ...(status ? { status: str(status) as any } : {}) };
+  const trips = await prisma.trip.findMany({ where, include: { vehicle: true, driver: true }, orderBy: { createdAt: 'desc' } });
+  sendCsv(res, 'transitops-trips.csv', [
+    ['Source', 'Destination', 'Driver', 'Vehicle', 'Cargo Weight', 'Planned Distance', 'Revenue', 'Status', 'Created At', 'Completed At'],
+    ...trips.map((t) => [t.source, t.destination, t.driver.name, t.vehicle.name, t.cargoWeight, t.plannedDistance, t.revenue, t.status, t.createdAt, t.completedAt]),
+  ]);
 });

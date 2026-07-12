@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -9,6 +9,7 @@ import type { MaintenanceInput } from '@/lib/validations/maintenance';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import CsvExportButton from '@/components/shared/CsvExportButton';
 import MaintenanceTable from '@/components/maintenance/MaintenanceTable';
 import MaintenanceForm from '@/components/maintenance/MaintenanceForm';
 import { Button } from '@/components/ui/button';
@@ -45,8 +46,6 @@ export default function MaintenancePage() {
   useEffect(() => {
     queueMicrotask(() => { void load(); });
   }, [load]);
-
-  const filtered = useMemo(() => logs, [logs]);
 
   const create = async (data: MaintenanceInput) => {
     try {
@@ -85,11 +84,14 @@ export default function MaintenancePage() {
             },
           ]}
         />
-        {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Log</Button>}
+        <div className="flex flex-wrap gap-2">
+          <CsvExportButton endpoint="/maintenance/export/csv" filename="transitops-maintenance.csv" params={{ status: status || undefined }} />
+          {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Log</Button>}
+        </div>
       </div>
 
       <MaintenanceTable
-        data={filtered}
+        data={logs}
         isLoading={loading}
         canManage={canManage}
         pagination={pagination}

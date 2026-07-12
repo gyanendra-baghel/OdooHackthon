@@ -6,6 +6,7 @@ import type { Expense, FuelLog, PaginatedResponse, PaginationMeta } from '@/lib/
 import type { FuelInput, ExpenseInput } from '@/lib/validations/fuel';
 import SectionCard from '@/components/shared/SectionCard';
 import FormModal from '@/components/shared/FormModal';
+import CsvExportButton from '@/components/shared/CsvExportButton';
 import FuelLogTable from '@/components/fuel/FuelLogTable';
 import FuelLogForm from '@/components/fuel/FuelLogForm';
 import ExpenseTable from '@/components/fuel/ExpenseTable';
@@ -81,9 +82,12 @@ export default function FuelPage() {
         <SectionCard
           title="Fuel Logs"
           action={
-            <Button size="sm" onClick={() => setFuelOpen(true)}>
-              + Add Fuel Log
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <CsvExportButton endpoint="/fuel/export/csv" filename="transitops-fuel.csv" />
+              <Button size="sm" onClick={() => setFuelOpen(true)}>
+                + Add Fuel Log
+              </Button>
+            </div>
           }
         >
           <FuelLogTable
@@ -104,9 +108,12 @@ export default function FuelPage() {
         <SectionCard
           title="Expenses"
           action={
-            <Button size="sm" onClick={() => setExpenseOpen(true)}>
-              + Add Expense
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <CsvExportButton endpoint="/expenses/export/csv" filename="transitops-expenses.csv" />
+              <Button size="sm" onClick={() => setExpenseOpen(true)}>
+                + Add Expense
+              </Button>
+            </div>
           }
         >
           <ExpenseTable
