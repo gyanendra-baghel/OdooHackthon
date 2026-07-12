@@ -9,11 +9,13 @@ export default function NavItem({
   label,
   icon: Icon,
   expanded,
+  onNavigate,
 }: {
   href: string;
   label: string;
   icon: LucideIcon;
   expanded: boolean;
+  onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
@@ -21,6 +23,7 @@ export default function NavItem({
     <Link
       href={href}
       title={label}
+      onClick={onNavigate}
       className={`nav-item ${active ? 'nav-item--active' : ''} ${expanded ? '' : 'justify-center'}`}
     >
       <Icon size={18} className="shrink-0" />

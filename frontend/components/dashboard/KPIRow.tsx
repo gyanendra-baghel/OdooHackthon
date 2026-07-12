@@ -26,7 +26,7 @@ export default function KPIRow({ data, loading }: { data?: DashboardData; loadin
         sparklineData={[40, 55, 48, 62, 50, k.fleetUtilization]}
       />
       <KPICard
-        label="Vehicles in Maintenance"
+        label="Fleet in Maintenance"
         value={k.vehiclesInMaintenance}
         sparklineColor="#d97706"
         sparklineData={[1, 0, 2, 1, 1, k.vehiclesInMaintenance]}

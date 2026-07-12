@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 import { getPagination, paginated } from '../lib/pagination';
+import { sendCsv } from '../lib/csv';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -57,4 +58,18 @@ export const closeMaintenance = asyncHandler(async (req: Request, res: Response)
   }
   const [updated] = await prisma.$transaction(ops);
   res.json(updated);
+});
+
+export const exportMaintenanceCsv = asyncHandler(async (req: Request, res: Response) => {
+  const { status, vehicleId } = req.query;
+  const where = {
+    companyId: companyId(req),
+    ...(status ? { status: str(status) as any } : {}),
+    ...(vehicleId ? { vehicleId: str(vehicleId) } : {}),
+  };
+  const logs = await prisma.maintenanceLog.findMany({ where, include: { vehicle: true }, orderBy: { createdAt: 'desc' } });
+  sendCsv(res, 'transitops-maintenance.csv', [
+    ['Vehicle', 'Type', 'Description', 'Cost', 'Status', 'Created At', 'Closed At'],
+    ...logs.map((m) => [m.vehicle.name, m.type, m.description, m.cost, m.status, m.createdAt, m.closedAt]),
+  ]);
 });

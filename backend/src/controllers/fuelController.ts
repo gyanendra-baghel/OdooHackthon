@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 import { getPagination, paginated } from '../lib/pagination';
+import { sendCsv } from '../lib/csv';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -55,4 +56,24 @@ export const createExpense = asyncHandler(async (req: Request, res: Response) =>
     include: { vehicle: true },
   });
   res.status(201).json(expense);
+});
+
+export const exportFuelCsv = asyncHandler(async (req: Request, res: Response) => {
+  const { vehicleId } = req.query;
+  const where = { companyId: companyId(req), ...(vehicleId ? { vehicleId: str(vehicleId) } : {}) };
+  const logs = await prisma.fuelLog.findMany({ where, include: { vehicle: true }, orderBy: { date: 'desc' } });
+  sendCsv(res, 'transitops-fuel.csv', [
+    ['Vehicle', 'Liters', 'Cost', 'Date'],
+    ...logs.map((f) => [f.vehicle.name, f.liters, f.cost, f.date]),
+  ]);
+});
+
+export const exportExpensesCsv = asyncHandler(async (req: Request, res: Response) => {
+  const { vehicleId, type } = req.query;
+  const where = { companyId: companyId(req), ...(vehicleId ? { vehicleId: str(vehicleId) } : {}), ...(type ? { type: str(type) as any } : {}) };
+  const expenses = await prisma.expense.findMany({ where, include: { vehicle: true }, orderBy: { date: 'desc' } });
+  sendCsv(res, 'transitops-expenses.csv', [
+    ['Vehicle', 'Type', 'Amount', 'Description', 'Date'],
+    ...expenses.map((e) => [e.vehicle.name, e.type, e.amount, e.description, e.date]),
+  ]);
 });

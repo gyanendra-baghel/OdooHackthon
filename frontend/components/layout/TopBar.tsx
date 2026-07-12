@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
-  '/vehicles': 'Vehicles',
+  '/vehicles': 'Fleet',
   '/drivers': 'Drivers',
   '/trips': 'Trips',
   '/maintenance': 'Maintenance',
@@ -19,9 +19,10 @@ const TITLES: Record<string, string> = {
 interface TopBarProps {
   pinned: boolean;
   onTogglePin: () => void;
+  onOpenMobile: () => void;
 }
 
-export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
+export default function TopBar({ pinned, onTogglePin, onOpenMobile }: TopBarProps) {
   const pathname = usePathname();
   const { user } = useCurrentUser();
   const title = TITLES[Object.keys(TITLES).find((k) => pathname.startsWith(k)) ?? ''] ?? 'TransitOps';
@@ -29,13 +30,24 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
   return (
     <header className="topbar fixed top-0 left-0 right-0 z-40 !pl-3">
       <div className="flex items-center gap-3">
-        {/* Sidebar Toggle Button */}
+        {/* Mobile drawer toggle */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onOpenMobile}
+          title="Open menu"
+          className="h-8 w-8 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 shrink-0 cursor-pointer md:hidden"
+        >
+          <Menu size={18} />
+        </Button>
+
+        {/* Desktop sidebar pin toggle */}
         <Button
           variant="ghost"
           size="icon"
           onClick={onTogglePin}
           title={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="h-8 w-8 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 shrink-0 cursor-pointer"
+          className="h-8 w-8 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 shrink-0 cursor-pointer hidden md:inline-flex"
         >
           <Menu size={18} />
         </Button>
