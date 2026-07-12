@@ -36,15 +36,20 @@ const NAV: Array<{ href: string; label: string; icon: typeof LayoutDashboard; fe
 
 interface Props {
   expanded: boolean;
+  mobileOpen: boolean;
   onEnter: () => void;
   onLeave: () => void;
+  onCloseMobile: () => void;
 }
 
-export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
+export default function Sidebar({ expanded, mobileOpen, onEnter, onLeave, onCloseMobile }: Props) {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const { user } = useCurrentUser();
-  const visibleNav = NAV.filter((n) => can(user, n.feature, 'VIEW')); 
+  const visibleNav = NAV.filter((n) => can(user, n.feature, 'VIEW'));
+
+  // Labels visible when desktop-expanded OR mobile drawer open
+  const labelsOpen = expanded || mobileOpen;
 
   const handleSignOut = async () => {
     await signOut();
@@ -55,13 +60,22 @@ export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
     <aside
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
-      className={`fixed top-12 bottom-0 left-0 z-30 bg-sidebar border-r border-sidebar-border
-        flex flex-col overflow-hidden transition-[width] duration-300 ease-in-out ${expanded ? 'w-56' : 'w-16'}`}
+      className={`fixed top-12 bottom-0 left-0 z-40 bg-sidebar border-r border-sidebar-border
+        flex flex-col overflow-hidden transition-[width,transform] duration-300 ease-in-out
+        w-56 ${expanded ? 'md:w-56' : 'md:w-16'}
+        ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}
     >
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 flex flex-col gap-0.5 px-2">
         {visibleNav.map((n) => (
-          <NavItem key={n.href} href={n.href} label={n.label} icon={n.icon} expanded={expanded} />
+          <NavItem
+            key={n.href}
+            href={n.href}
+            label={n.label}
+            icon={n.icon}
+            expanded={labelsOpen}
+            onNavigate={onCloseMobile}
+          />
         ))}
       </nav>
 
@@ -80,7 +94,7 @@ export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
           )}
           <span
             className={`whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
-              expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+              labelsOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'
             }`}
           >
             {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
@@ -96,7 +110,7 @@ export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
           <LogOut size={18} className="shrink-0" />
           <span
             className={`whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
-              expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+              labelsOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'
             }`}
           >
             Sign out
