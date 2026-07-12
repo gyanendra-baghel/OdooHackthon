@@ -75,6 +75,17 @@ export interface CompanySettingsPayload {
   company: { id: string; name: string; email: string | null };
   settings: { id: string; companyId: string; name: string; email: string | null } | null;
 }
+
+export interface SmtpSettings {
+  id: string;
+  host: string;
+  port: number;
+  secure: boolean;
+  username: string;
+  fromEmail: string;
+  fromName: string | null;
+  hasPassword: boolean;
+}
 export type VehicleStatus = 'AVAILABLE' | 'ON_TRIP' | 'IN_SHOP' | 'RETIRED';
 export type DriverStatus = 'AVAILABLE' | 'ON_TRIP' | 'OFF_DUTY' | 'SUSPENDED';
 export type TripStatus = 'DRAFT' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED';

@@ -74,6 +74,7 @@ model Company {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   settings         CompanySettings?
+  smtpSettings     SmtpSettings?
   users            User[]
   roles            Role[]
   vehicles         Vehicle[]
@@ -91,6 +92,20 @@ model CompanySettings {
   name      String
   email     String?
   company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model SmtpSettings {
+  id        String   @id @default(cuid())
+  companyId String   @unique
+  host      String
+  port      Int      @default(587)
+  secure    Boolean  @default(false)
+  username  String
+  password  String
+  fromEmail String
+  fromName  String?
+  updatedAt DateTime @updatedAt
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 model Role {

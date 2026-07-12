@@ -5,8 +5,12 @@ import { api, apiError } from '@/lib/api';
 import type { CompanySettingsPayload, PermissionAction, PermissionFeature, Role } from '@/lib/types';
 import SettingsForm from '@/components/settings/SettingsForm';
 import RBACTable from '@/components/settings/RBACTable';
+import SmtpSettingsForm from '@/components/settings/SmtpSettingsForm';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 export default function SettingsPage() {
+  const { user } = useCurrentUser();
+  const isAdmin = user?.platformRole === 'ADMIN' || user?.platformRole === 'SUPER_ADMIN';
   const [settings, setSettings] = useState<CompanySettingsPayload | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [features, setFeatures] = useState<PermissionFeature[]>([]);
@@ -57,6 +61,7 @@ export default function SettingsPage() {
 
       {error && <p className="entity-form__error">{error}</p>}
       {loading ? <p className="text-sm text-slate-500">Loading settings...</p> : <SettingsForm key={settings?.company.id || 'settings'} data={settings} onSave={saveSettings} />}
+      {!loading && isAdmin && <SmtpSettingsForm />}
       {!loading && <RBACTable features={features} actions={actions} roles={roles.filter((role) => role.name.toLowerCase() !== 'admin')} onReload={load} />}
     </div>
   );

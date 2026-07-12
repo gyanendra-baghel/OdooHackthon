@@ -5,7 +5,7 @@ import DataTable from '@/components/shared/DataTable';
 import StatusBadge from '@/components/shared/StatusBadge';
 import ActionMenu from '@/components/shared/ActionMenu';
 import LicenseExpiryBadge from './LicenseExpiryBadge';
-import { num } from '@/lib/utils';
+import { num, expiryTier } from '@/lib/utils';
 import type { Driver, PaginationMeta } from '@/lib/types';
 
 interface Props {
@@ -15,12 +15,13 @@ interface Props {
   onEdit: (d: Driver) => void;
   onSetStatus: (d: Driver, status: string) => void;
   onPrint?: (d: Driver) => void;
+  onSendReminder?: (d: Driver) => void;
   pagination?: PaginationMeta;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
 }
 
-export default function DriverTable({ data, isLoading, canManage, onEdit, onSetStatus, onPrint, pagination, onPageChange, onPageSizeChange }: Props) {
+export default function DriverTable({ data, isLoading, canManage, onEdit, onSetStatus, onPrint, onSendReminder, pagination, onPageChange, onPageSizeChange }: Props) {
   const columns: ColumnDef<Driver, any>[] = [
     { header: 'Name', accessorKey: 'name' },
     { header: 'License No.', accessorKey: 'licenseNumber' },
@@ -51,7 +52,12 @@ export default function DriverTable({ data, isLoading, canManage, onEdit, onSetS
         if (onPrint) {
           actions.push({ label: 'Export Profile (PDF)', onClick: () => onPrint(d) });
         }
-        
+
+        // Reminder only offered when the license is within 30 days or already expired.
+        if (onSendReminder && canManage && expiryTier(d.licenseExpiry) !== 'ok') {
+          actions.push({ label: 'Send License Reminder', onClick: () => onSendReminder(d) });
+        }
+
         if (canManage) {
           actions.push({ label: 'Edit', onClick: () => onEdit(d) });
           if (d.status !== 'SUSPENDED')
