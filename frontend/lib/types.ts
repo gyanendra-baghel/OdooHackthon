@@ -57,6 +57,20 @@ export interface UserAccount {
   createdAt?: string;
 }
 
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  pagination: PaginationMeta;
+}
+
 export interface CompanySettingsPayload {
   company: { id: string; name: string; email: string | null };
   settings: { id: string; companyId: string; name: string; email: string | null } | null;

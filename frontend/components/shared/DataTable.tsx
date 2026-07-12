@@ -18,20 +18,42 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import type { PaginationMeta } from '@/lib/types';
 
 interface Props<T> {
   columns: ColumnDef<T, unknown>[];
   data: T[];
   isLoading?: boolean;
   emptyMessage?: string;
+  pagination?: PaginationMeta;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  pageSizeOptions?: number[];
 }
 
 interface ColumnMeta {
   numeric?: boolean;
 }
 
-export default function DataTable<T>({ columns, data, isLoading, emptyMessage = 'No records found.' }: Props<T>) {
+export default function DataTable<T>({
+  columns,
+  data,
+  isLoading,
+  emptyMessage = 'No records found.',
+  pagination,
+  onPageChange,
+  onPageSizeChange,
+  pageSizeOptions = [10, 25, 50, 100],
+}: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({
     data,
@@ -97,6 +119,34 @@ export default function DataTable<T>({ columns, data, isLoading, emptyMessage = 
           </TableBody>
         )}
       </Table>
+
+      {pagination && onPageChange && onPageSizeChange && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+          <p className="text-xs text-muted-foreground">
+            Page {pagination.page} of {pagination.totalPages} | {pagination.total} records
+          </p>
+          <div className="flex items-center gap-2">
+            <Select value={String(pagination.pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
+              <SelectTrigger className="w-24">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizeOptions.map((option) => (
+                  <SelectItem key={option} value={String(option)}>
+                    {option} / page
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="outline" size="sm" disabled={!pagination.hasPreviousPage || isLoading} onClick={() => onPageChange(pagination.page - 1)}>
+              Previous
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={!pagination.hasNextPage || isLoading} onClick={() => onPageChange(pagination.page + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

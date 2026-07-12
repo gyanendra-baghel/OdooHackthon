@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
-import type { PermissionAction, PermissionFeature, Role, UserAccount } from '@/lib/types';
+import type { PaginatedResponse, PaginationMeta, PermissionAction, PermissionFeature, Role, UserAccount } from '@/lib/types';
 import type { UserFormInput } from '@/lib/validations/user';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -21,6 +21,9 @@ export default function UsersPage() {
 
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -35,17 +38,18 @@ export default function UsersPage() {
     setError('');
     try {
       const [usersRes, rolesRes] = await Promise.all([
-        api.get<UserAccount[]>('/users'),
+        api.get<PaginatedResponse<UserAccount>>('/users', { params: { page, pageSize, roleId: roleId || undefined, platformRole: platformRole || undefined } }),
         api.get<{ features: PermissionFeature[]; actions: PermissionAction[]; roles: Role[] }>('/roles'),
       ]);
-      setUsers(usersRes.data);
+      setUsers(usersRes.data.data);
+      setPagination(usersRes.data.pagination);
       setRoles(rolesRes.data.roles);
     } catch (e) {
       setError(apiError(e));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, pageSize, platformRole, roleId]);
 
   useEffect(() => {
     queueMicrotask(() => { void load(); });
@@ -53,12 +57,8 @@ export default function UsersPage() {
 
   const filtered = useMemo(
     () =>
-      users.filter((u) => {
-        const matchesSearch =
-          !search || `${u.name} ${u.email} ${u.role?.name || ''}`.toLowerCase().includes(search.toLowerCase());
-        return matchesSearch && (!roleId || u.roleId === roleId) && (!platformRole || u.platformRole === platformRole);
-      }),
-    [users, search, roleId, platformRole]
+      users.filter((u) => !search || `${u.name} ${u.email} ${u.role?.name || ''}`.toLowerCase().includes(search.toLowerCase())),
+    [users, search]
   );
 
   const submit = async (data: UserFormInput) => {
@@ -85,7 +85,8 @@ export default function UsersPage() {
     try {
       await api.delete(`/users/${deleting.id}`);
       setDeleting(null);
-      await load();
+      if (users.length <= 1 && page > 1) setPage(page - 1);
+      else await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -104,6 +105,7 @@ export default function UsersPage() {
           onChange={(key, value) => {
             if (key === 'roleId') setRoleId(value);
             if (key === 'platformRole') setPlatformRole(value);
+            setPage(1);
           }}
           filters={[
             { key: 'roleId', label: 'Role', options: roles.map((role) => ({ label: role.name, value: role.id })) },
@@ -129,6 +131,9 @@ export default function UsersPage() {
         isLoading={loading}
         canUpdate={canUpdate}
         canDelete={canDelete}
+        pagination={pagination}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => { setPageSize(next); setPage(1); }}
         onEdit={(user) => { setEditing(user); setModalOpen(true); }}
         onDelete={setDeleting}
       />

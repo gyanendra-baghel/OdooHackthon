@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
+import { getPagination, paginated } from '../lib/pagination';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -10,12 +11,13 @@ function companyId(req: Request) {
 
 export const listFuel = asyncHandler(async (req: Request, res: Response) => {
   const { vehicleId } = req.query;
-  const logs = await prisma.fuelLog.findMany({
-    where: { companyId: companyId(req), ...(vehicleId ? { vehicleId: str(vehicleId) } : {}) },
-    include: { vehicle: true },
-    orderBy: { date: 'desc' },
-  });
-  res.json(logs);
+  const pagination = getPagination(req);
+  const where = { companyId: companyId(req), ...(vehicleId ? { vehicleId: str(vehicleId) } : {}) };
+  const [logs, total] = await prisma.$transaction([
+    prisma.fuelLog.findMany({ where, include: { vehicle: true }, orderBy: { date: 'desc' }, skip: pagination.skip, take: pagination.take }),
+    prisma.fuelLog.count({ where }),
+  ]);
+  res.json(paginated(logs, total, pagination));
 });
 
 export const createFuel = asyncHandler(async (req: Request, res: Response) => {
@@ -33,12 +35,13 @@ export const createFuel = asyncHandler(async (req: Request, res: Response) => {
 
 export const listExpenses = asyncHandler(async (req: Request, res: Response) => {
   const { vehicleId, type } = req.query;
-  const expenses = await prisma.expense.findMany({
-    where: { companyId: companyId(req), ...(vehicleId ? { vehicleId: str(vehicleId) } : {}), ...(type ? { type: str(type) as any } : {}) },
-    include: { vehicle: true },
-    orderBy: { date: 'desc' },
-  });
-  res.json(expenses);
+  const pagination = getPagination(req);
+  const where = { companyId: companyId(req), ...(vehicleId ? { vehicleId: str(vehicleId) } : {}), ...(type ? { type: str(type) as any } : {}) };
+  const [expenses, total] = await prisma.$transaction([
+    prisma.expense.findMany({ where, include: { vehicle: true }, orderBy: { date: 'desc' }, skip: pagination.skip, take: pagination.take }),
+    prisma.expense.count({ where }),
+  ]);
+  res.json(paginated(expenses, total, pagination));
 });
 
 export const createExpense = asyncHandler(async (req: Request, res: Response) => {

@@ -6,7 +6,7 @@ import StatusBadge from '@/components/shared/StatusBadge';
 import ActionMenu from '@/components/shared/ActionMenu';
 import LicenseExpiryBadge from './LicenseExpiryBadge';
 import { num } from '@/lib/utils';
-import type { Driver } from '@/lib/types';
+import type { Driver, PaginationMeta } from '@/lib/types';
 
 interface Props {
   data: Driver[];
@@ -15,9 +15,12 @@ interface Props {
   onEdit: (d: Driver) => void;
   onSetStatus: (d: Driver, status: string) => void;
   onPrint?: (d: Driver) => void;
+  pagination?: PaginationMeta;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
-export default function DriverTable({ data, isLoading, canManage, onEdit, onSetStatus, onPrint }: Props) {
+export default function DriverTable({ data, isLoading, canManage, onEdit, onSetStatus, onPrint, pagination, onPageChange, onPageSizeChange }: Props) {
   const columns: ColumnDef<Driver, any>[] = [
     { header: 'Name', accessorKey: 'name' },
     { header: 'License No.', accessorKey: 'licenseNumber' },
@@ -64,5 +67,5 @@ export default function DriverTable({ data, isLoading, canManage, onEdit, onSetS
     },
   ];
 
-  return <DataTable columns={columns} data={data} isLoading={isLoading} emptyMessage="No drivers found." />;
+  return <DataTable columns={columns} data={data} isLoading={isLoading} emptyMessage="No drivers found." pagination={pagination} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />;
 }

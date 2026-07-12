@@ -39,8 +39,8 @@ export default function MaintenanceForm({
 
   useEffect(() => {
     api
-      .get<Vehicle[]>('/vehicles')
-      .then((r) => setVehicles(r.data.filter((v) => v.status !== 'RETIRED')))
+      .get<Vehicle[]>('/vehicles/lookup')
+      .then((r) => setVehicles(r.data))
       .catch((e) => setLoadErr(apiError(e)));
   }, []);
 

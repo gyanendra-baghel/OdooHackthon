@@ -5,7 +5,7 @@ import DataTable from '@/components/shared/DataTable';
 import StatusBadge from '@/components/shared/StatusBadge';
 import ActionMenu from '@/components/shared/ActionMenu';
 import { num, fmtDate } from '@/lib/utils';
-import type { Trip } from '@/lib/types';
+import type { PaginationMeta, Trip } from '@/lib/types';
 
 interface Props {
   data: Trip[];
@@ -15,9 +15,12 @@ interface Props {
   onComplete: (t: Trip) => void;
   onCancel: (t: Trip) => void;
   onPrint?: (t: Trip) => void;
+  pagination?: PaginationMeta;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
-export default function TripTable({ data, isLoading, canManage, onDispatch, onComplete, onCancel, onPrint }: Props) {
+export default function TripTable({ data, isLoading, canManage, onDispatch, onComplete, onCancel, onPrint, pagination, onPageChange, onPageSizeChange }: Props) {
   const columns: ColumnDef<Trip, any>[] = [
     { header: 'Route', accessorFn: (t) => `${t.source} → ${t.destination}`, id: 'route' },
     { header: 'Driver', accessorFn: (t) => t.driver?.name ?? '—', id: 'driver' },
@@ -66,5 +69,5 @@ export default function TripTable({ data, isLoading, canManage, onDispatch, onCo
     },
   ];
 
-  return <DataTable columns={columns} data={data} isLoading={isLoading} emptyMessage="No trips found." />;
+  return <DataTable columns={columns} data={data} isLoading={isLoading} emptyMessage="No trips found." pagination={pagination} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />;
 }

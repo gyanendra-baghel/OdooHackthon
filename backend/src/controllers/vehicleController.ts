@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
+import { getPagination, paginated } from '../lib/pagination';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -10,14 +11,29 @@ function companyId(req: Request) {
 
 export const listVehicles = asyncHandler(async (req: Request, res: Response) => {
   const { status, type, region } = req.query;
+  const pagination = getPagination(req);
+  const where = {
+    companyId: companyId(req),
+    ...(status ? { status: str(status) as any } : {}),
+    ...(type ? { type: str(type) } : {}),
+    ...(region ? { region: str(region) } : {}),
+  };
+  const [vehicles, total] = await prisma.$transaction([
+    prisma.vehicle.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.vehicle.count({ where }),
+  ]);
+  res.json(paginated(vehicles, total, pagination));
+});
+
+export const listVehicleLookup = asyncHandler(async (req: Request, res: Response) => {
   const vehicles = await prisma.vehicle.findMany({
-    where: {
-      companyId: companyId(req),
-      ...(status ? { status: str(status) as any } : {}),
-      ...(type ? { type: str(type) } : {}),
-      ...(region ? { region: str(region) } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
+    where: { companyId: companyId(req), NOT: { status: 'RETIRED' } },
+    orderBy: { name: 'asc' },
   });
   res.json(vehicles);
 });
