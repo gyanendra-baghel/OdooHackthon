@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
-  '/vehicles': 'Vehicles',
+  '/vehicles': 'Fleet',
   '/drivers': 'Drivers',
   '/trips': 'Trips',
   '/maintenance': 'Maintenance',

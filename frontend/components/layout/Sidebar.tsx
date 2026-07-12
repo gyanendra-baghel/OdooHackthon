@@ -24,7 +24,7 @@ import type { PermissionFeature } from '@/lib/types';
 
 const NAV: Array<{ href: string; label: string; icon: typeof LayoutDashboard; feature: PermissionFeature }> = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, feature: 'DASHBOARD' },
-  { href: '/vehicles', label: 'Vehicles', icon: Truck, feature: 'VEHICLES' },
+  { href: '/vehicles', label: 'Fleet', icon: Truck, feature: 'VEHICLES' },
   { href: '/drivers', label: 'Drivers', icon: Users, feature: 'DRIVERS' },
   { href: '/trips', label: 'Trips', icon: Route, feature: 'TRIPS' },
   { href: '/maintenance', label: 'Maintenance', icon: Wrench, feature: 'MAINTENANCE' },

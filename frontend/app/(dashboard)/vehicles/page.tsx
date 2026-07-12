@@ -102,7 +102,7 @@ export default function VehiclesPage() {
         <FilterBar
           search={search}
           onSearch={setSearch}
-          searchPlaceholder="Search vehicles..."
+          searchPlaceholder="Search fleet..."
           values={{ status }}
           onChange={(_k, v) => { setStatus(v); setPage(1); }}
           filters={[
