@@ -4,6 +4,8 @@ import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/auth-client';
 import { ROLE_LABEL } from '@/lib/utils';
 import type { Role } from '@/lib/types';
+import { Truck, Menu } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -15,16 +17,49 @@ const TITLES: Record<string, string> = {
   '/reports': 'Reports',
 };
 
-export default function TopBar() {
+interface TopBarProps {
+  pinned: boolean;
+  onTogglePin: () => void;
+}
+
+export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const role = (session?.user as { role?: Role } | undefined)?.role;
   const title = TITLES[Object.keys(TITLES).find((k) => pathname.startsWith(k)) ?? ''] ?? 'TransitOps';
 
   return (
-    <header className="topbar">
-      <span className="text-sm font-medium text-slate-700">{title}</span>
-      {role && <span className="status-badge status-badge--blue">{ROLE_LABEL[role]}</span>}
+    <header className="topbar fixed top-0 left-0 right-0 z-40 !pl-3">
+      <div className="flex items-center gap-3">
+        {/* Sidebar Toggle Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onTogglePin}
+          title={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
+          className="h-8 w-8 text-slate-500 hover:text-slate-800 shrink-0 cursor-pointer"
+        >
+          <Menu size={18} />
+        </Button>
+
+        {/* Logo Section */}
+        <div className="flex items-center gap-2 mr-2">
+          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-600 text-white shrink-0">
+            <Truck size={16} />
+          </div>
+          <span className="font-bold text-slate-800 tracking-tight hidden sm:inline-block text-sm">
+            TransitOps
+          </span>
+        </div>
+
+        {/* Separator and Title */}
+        <span className="text-slate-300 hidden sm:inline text-xs font-light">|</span>
+        <span className="text-sm font-medium text-slate-700">{title}</span>
+      </div>
+
+      {role && <span className="status-badge status-badge--blue text-xs font-semibold">{ROLE_LABEL[role]}</span>}
     </header>
   );
 }
+
+

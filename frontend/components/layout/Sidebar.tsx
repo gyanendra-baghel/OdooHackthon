@@ -11,12 +11,9 @@ import {
   BarChart3,
   LogOut,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from 'lucide-react';
 import NavItem from './NavItem';
 import { signOut } from '@/lib/auth-client';
-import { Button } from '@/components/ui/button';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -30,13 +27,11 @@ const NAV = [
 
 interface Props {
   expanded: boolean;
-  pinned: boolean;
   onEnter: () => void;
   onLeave: () => void;
-  onTogglePin: () => void;
 }
 
-export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePin }: Props) {
+export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
   const router = useRouter();
 
   const handleSignOut = async () => {
@@ -48,32 +43,9 @@ export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePi
     <aside
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
-      className={`fixed top-4 bottom-4 left-4 z-30 bg-white border border-slate-200 rounded-xl shadow-sm
+      className={`fixed top-12 bottom-0 left-0 z-30 bg-white border-r border-slate-200
         flex flex-col overflow-hidden transition-[width] duration-300 ease-in-out ${expanded ? 'w-56' : 'w-16'}`}
     >
-      {/* Logo + pin toggle */}
-      <div className="flex items-center h-14 px-3 border-b border-slate-200 gap-2 shrink-0">
-        <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded-md bg-blue-600 text-white">
-          <Truck size={18} />
-        </div>
-        <span
-          className={`text-base font-bold text-slate-800 tracking-tight whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
-            expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
-          }`}
-        >
-          TransitOps
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onTogglePin}
-          title={pinned ? 'Unpin sidebar' : 'Keep sidebar open'}
-          className={`ml-auto shrink-0 ${expanded ? '' : 'hidden'}`}
-        >
-          {pinned ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
-        </Button>
-      </div>
-
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 flex flex-col gap-0.5 px-2">
         {NAV.map((n) => (
@@ -82,30 +54,39 @@ export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePi
       </nav>
 
       {/* Footer */}
-      <div className="p-2 flex flex-col gap-2 shrink-0">
-        <div className="flex items-center gap-1">
-          {/* Dark mode — disabled for now */}
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled
-            title="Dark mode (coming soon)"
-            className="opacity-40 cursor-not-allowed"
+      <div className="border-t border-slate-100 p-2 flex flex-col gap-0.5 shrink-0">
+        {/* Dark mode switcher (disabled for now) */}
+        <div
+          title="Dark mode (coming soon)"
+          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-400 opacity-40 cursor-not-allowed w-full"
+        >
+          <Moon size={18} className="shrink-0" />
+          <span
+            className={`whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
+              expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+            }`}
           >
-            <Moon size={16} />
-          </Button>
-          {expanded && <span className="text-xs text-slate-400 ml-1">Dark Mode</span>}
+            Dark Mode
+          </span>
         </div>
-      </div>
 
-      <div className="border-t border-slate-200 p-2 flex flex-col gap-2 shrink-0">
-        <div className={`flex items-center gap-1 ${expanded ? "justify-start" : "flex-col"}`}>
-          <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
-            <LogOut size={16} />
-          </Button>
-          {expanded && <span className="text-xs text-slate-400 ml-1">Sign out</span>}
-        </div>
+        {/* Sign out */}
+        <button
+          onClick={handleSignOut}
+          title="Sign out"
+          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors w-full cursor-pointer text-left"
+        >
+          <LogOut size={18} className="shrink-0" />
+          <span
+            className={`whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
+              expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+            }`}
+          >
+            Sign out
+          </span>
+        </button>
       </div>
     </aside>
   );
 }
+
