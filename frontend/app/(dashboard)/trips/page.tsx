@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
-import { useSession } from '@/lib/auth-client';
-import type { Role, Trip } from '@/lib/types';
+import { can } from '@/lib/permissions';
+import { useCurrentUser } from '@/lib/use-current-user';
+import type { Trip } from '@/lib/types';
 import type { TripInput } from '@/lib/validations/trip';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -17,9 +18,10 @@ import { Label } from '@/components/ui/label';
 import { TripManifestPrint } from '@/components/shared/PrintTemplates';
 
 export default function TripsPage() {
-  const { data: session } = useSession();
-  const role = (session?.user as { role?: Role } | undefined)?.role;
-  const canManage = role === 'FLEET_MANAGER' || role === 'DISPATCHER';
+  const { user } = useCurrentUser();
+  const canCreate = can(user, 'TRIPS', 'CREATE');
+  const canUpdate = can(user, 'TRIPS', 'UPDATE');
+  const canManage = canUpdate;
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,7 +109,7 @@ export default function TripsPage() {
             },
           ]}
         />
-        {canManage && <Button onClick={() => setCreateOpen(true)}>+ New Trip</Button>}
+        {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Trip</Button>}
       </div>
 
       <TripTable

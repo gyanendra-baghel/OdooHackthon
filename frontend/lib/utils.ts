@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import type { AnyStatus, ExpenseType, Role } from './types';
+import type { AnyStatus, ExpenseType } from './types';
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
@@ -35,12 +35,6 @@ export const statusVariant = (status: AnyStatus | string) => STATUS_VARIANT[stat
 export const prettyStatus = (status: string) =>
   status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-export const ROLE_LABEL: Record<Role, string> = {
-  FLEET_MANAGER: 'Fleet Manager',
-  DISPATCHER: 'Dispatcher',
-  SAFETY_OFFICER: 'Safety Officer',
-  FINANCIAL_ANALYST: 'Financial Analyst',
-};
 
 export const EXPENSE_TYPES: ExpenseType[] = ['TOLL', 'MAINTENANCE', 'FUEL', 'OTHER'];
 

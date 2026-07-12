@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Trip, Vehicle, Driver } from '@/lib/types';
-import { fmtDate, num, inr, ROLE_LABEL } from '@/lib/utils';
+import { fmtDate, num, inr } from '@/lib/utils';
 
 // Helper to format date cleanly
 const formatPrintDate = (dStr?: string | null) => {

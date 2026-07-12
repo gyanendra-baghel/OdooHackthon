@@ -1,9 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useSession } from '@/lib/auth-client';
-import { ROLE_LABEL } from '@/lib/utils';
-import type { Role } from '@/lib/types';
+import { useCurrentUser } from '@/lib/use-current-user';
 import { Menu, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -15,6 +13,7 @@ const TITLES: Record<string, string> = {
   '/maintenance': 'Maintenance',
   '/fuel': 'Fuel & Expenses',
   '/reports': 'Reports',
+  '/settings': 'Settings',
 };
 
 interface TopBarProps {
@@ -24,8 +23,7 @@ interface TopBarProps {
 
 export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
   const pathname = usePathname();
-  const { data: session } = useSession();
-  const role = (session?.user as { role?: Role } | undefined)?.role;
+  const { user } = useCurrentUser();
   const title = TITLES[Object.keys(TITLES).find((k) => pathname.startsWith(k)) ?? ''] ?? 'TransitOps';
 
   return (
@@ -59,10 +57,10 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
         <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{title}</span>
       </div>
 
-      {role && (
+      {user && (
         <div 
           className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer mr-2"
-          title={ROLE_LABEL[role]}
+          title={`${user.roleName || user.platformRole}`}
         >
           <User size={16} />
         </div>

@@ -1,4 +1,5 @@
 import 'express';
+import { PlatformRole } from '@prisma/client';
 
 declare global {
   namespace Express {
@@ -7,7 +8,11 @@ declare global {
         id: string;
         email: string;
         name: string;
-        role: string;
+        platformRole: PlatformRole;
+        companyId: string | null;
+        roleId: string | null;
+        roleName: string | null;
+        permissions: string[];
       };
     }
   }

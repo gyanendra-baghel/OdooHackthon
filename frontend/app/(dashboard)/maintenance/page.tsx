@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
-import { useSession } from '@/lib/auth-client';
-import type { MaintenanceLog, Role } from '@/lib/types';
+import { can } from '@/lib/permissions';
+import { useCurrentUser } from '@/lib/use-current-user';
+import type { MaintenanceLog } from '@/lib/types';
 import type { MaintenanceInput } from '@/lib/validations/maintenance';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -13,9 +14,10 @@ import MaintenanceForm from '@/components/maintenance/MaintenanceForm';
 import { Button } from '@/components/ui/button';
 
 export default function MaintenancePage() {
-  const { data: session } = useSession();
-  const role = (session?.user as { role?: Role } | undefined)?.role;
-  const canManage = role === 'FLEET_MANAGER' || role === 'DISPATCHER' || role === 'SAFETY_OFFICER';
+  const { user } = useCurrentUser();
+  const canCreate = can(user, 'MAINTENANCE', 'CREATE');
+  const canUpdate = can(user, 'MAINTENANCE', 'UPDATE');
+  const canManage = canUpdate;
 
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +76,7 @@ export default function MaintenancePage() {
             },
           ]}
         />
-        {canManage && <Button onClick={() => setCreateOpen(true)}>+ New Log</Button>}
+        {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Log</Button>}
       </div>
 
       <MaintenanceTable data={filtered} isLoading={loading} canManage={canManage} onClose={setClosing} />

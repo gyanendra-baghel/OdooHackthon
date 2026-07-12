@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 const DEMO = [
+  { label: 'Company Admin', email: 'admin@transitops.dev' },
   { label: 'Fleet Manager', email: 'manager@transitops.dev' },
   { label: 'Dispatcher', email: 'dispatcher@transitops.dev' },
   { label: 'Safety Officer', email: 'safety@transitops.dev' },
@@ -25,7 +26,7 @@ const DEMO_PASSWORD = 'Password123!';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('manager@transitops.dev');
+  const [email, setEmail] = useState('admin@transitops.dev');
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -45,6 +46,7 @@ export default function LoginPage() {
 
   const getRoleIcon = (label: string) => {
     switch (label) {
+      case 'Company Admin':
       case 'Fleet Manager':
         return Truck;
       case 'Dispatcher':
@@ -77,10 +79,10 @@ export default function LoginPage() {
         <div className="my-auto flex flex-col gap-5 max-w-sm">
           <div className="space-y-1">
             <h2 className="text-lg font-bold tracking-tight text-white">
-              One login, four roles
+              One login, dynamic roles
             </h2>
             <p className="text-xs text-slate-400 font-light">
-              This system supports role-based access control.
+              This system supports company-scoped role-based access control.
             </p>
           </div>
 
@@ -126,6 +128,7 @@ export default function LoginPage() {
           <div className="space-y-1">
             <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Sign in to your account</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">Enter your credentials to continue</p>
+            <a href="/signup" className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Create company admin account</a>
           </div>
 
           {/* Login Form */}

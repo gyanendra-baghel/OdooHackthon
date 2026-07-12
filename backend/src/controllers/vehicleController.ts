@@ -2,11 +2,17 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 
-// GET /api/vehicles  (filters: status, type, region)
+function companyId(req: Request) {
+  const id = req.user?.companyId;
+  if (!id) throw new ApiError(403, 'Company context required');
+  return id;
+}
+
 export const listVehicles = asyncHandler(async (req: Request, res: Response) => {
   const { status, type, region } = req.query;
   const vehicles = await prisma.vehicle.findMany({
     where: {
+      companyId: companyId(req),
       ...(status ? { status: str(status) as any } : {}),
       ...(type ? { type: str(type) } : {}),
       ...(region ? { region: str(region) } : {}),
@@ -16,19 +22,17 @@ export const listVehicles = asyncHandler(async (req: Request, res: Response) => 
   res.json(vehicles);
 });
 
-// GET /api/vehicles/available  (dispatch-eligible: AVAILABLE only)
-export const listAvailableVehicles = asyncHandler(async (_req: Request, res: Response) => {
+export const listAvailableVehicles = asyncHandler(async (req: Request, res: Response) => {
   const vehicles = await prisma.vehicle.findMany({
-    where: { status: 'AVAILABLE' },
+    where: { companyId: companyId(req), status: 'AVAILABLE' },
     orderBy: { name: 'asc' },
   });
   res.json(vehicles);
 });
 
-// GET /api/vehicles/:id
 export const getVehicle = asyncHandler(async (req: Request, res: Response) => {
-  const vehicle = await prisma.vehicle.findUnique({
-    where: { id: str(req.params.id) },
+  const vehicle = await prisma.vehicle.findFirst({
+    where: { id: str(req.params.id), companyId: companyId(req) },
     include: {
       trips: { orderBy: { createdAt: 'desc' }, take: 10, include: { driver: true } },
       fuelLogs: { orderBy: { date: 'desc' }, take: 10 },
@@ -39,17 +43,14 @@ export const getVehicle = asyncHandler(async (req: Request, res: Response) => {
   res.json(vehicle);
 });
 
-// POST /api/vehicles
 export const createVehicle = asyncHandler(async (req: Request, res: Response) => {
-  const { registrationNumber, name, type, maxLoadCapacity, odometer, acquisitionCost, region } =
-    req.body;
-
-  // Rule 1: registrationNumber must be unique.
+  const { registrationNumber, name, type, maxLoadCapacity, odometer, acquisitionCost, region } = req.body;
   const existing = await prisma.vehicle.findUnique({ where: { registrationNumber } });
   if (existing) throw new ApiError(400, 'registrationNumber already exists');
 
   const vehicle = await prisma.vehicle.create({
     data: {
+      companyId: companyId(req),
       registrationNumber,
       name,
       type,
@@ -62,20 +63,21 @@ export const createVehicle = asyncHandler(async (req: Request, res: Response) =>
   res.status(201).json(vehicle);
 });
 
-// PUT /api/vehicles/:id
 export const updateVehicle = asyncHandler(async (req: Request, res: Response) => {
-  const { registrationNumber, name, type, maxLoadCapacity, odometer, acquisitionCost, region, status } =
-    req.body;
+  const id = str(req.params.id);
+  const cid = companyId(req);
+  const { registrationNumber, name, type, maxLoadCapacity, odometer, acquisitionCost, region, status } = req.body;
+
+  const existingVehicle = await prisma.vehicle.findFirst({ where: { id, companyId: cid } });
+  if (!existingVehicle) throw new ApiError(404, 'Vehicle not found');
 
   if (registrationNumber) {
-    const clash = await prisma.vehicle.findFirst({
-      where: { registrationNumber, NOT: { id: str(req.params.id) } },
-    });
+    const clash = await prisma.vehicle.findFirst({ where: { registrationNumber, NOT: { id } } });
     if (clash) throw new ApiError(400, 'registrationNumber already exists');
   }
 
   const vehicle = await prisma.vehicle.update({
-    where: { id: str(req.params.id) },
+    where: { id },
     data: {
       ...(registrationNumber != null ? { registrationNumber } : {}),
       ...(name != null ? { name } : {}),
@@ -90,11 +92,10 @@ export const updateVehicle = asyncHandler(async (req: Request, res: Response) =>
   res.json(vehicle);
 });
 
-// DELETE /api/vehicles/:id  -> soft delete = RETIRED
 export const retireVehicle = asyncHandler(async (req: Request, res: Response) => {
-  const vehicle = await prisma.vehicle.update({
-    where: { id: str(req.params.id) },
-    data: { status: 'RETIRED' },
-  });
+  const id = str(req.params.id);
+  const existingVehicle = await prisma.vehicle.findFirst({ where: { id, companyId: companyId(req) } });
+  if (!existingVehicle) throw new ApiError(404, 'Vehicle not found');
+  const vehicle = await prisma.vehicle.update({ where: { id }, data: { status: 'RETIRED' } });
   res.json(vehicle);
 });

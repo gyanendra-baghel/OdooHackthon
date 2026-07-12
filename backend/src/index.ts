@@ -13,6 +13,9 @@ import maintenanceRouter from './routes/maintenance';
 import fuelRouter from './routes/fuel';
 import reportsRouter from './routes/reports';
 import usersRouter from './routes/users';
+import companiesRouter from './routes/companies';
+import settingsRouter from './routes/settings';
+import rolesRouter from './routes/roles';
 
 dotenv.config();
 
@@ -43,6 +46,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 // Feature routes
+app.use('/api/companies', companiesRouter);
 app.use('/api/vehicles', vehiclesRouter);
 app.use('/api/drivers', driversRouter);
 app.use('/api/trips', tripsRouter);
@@ -50,6 +54,8 @@ app.use('/api/maintenance', maintenanceRouter);
 app.use('/api', fuelRouter); // /api/fuel, /api/expenses
 app.use('/api/reports', reportsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/settings', settingsRouter);
+app.use('/api/roles', rolesRouter);
 
 app.get('/', (_req: Request, res: Response) => {
   res.send('TransitOps API is running.');

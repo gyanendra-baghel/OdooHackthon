@@ -12,19 +12,24 @@ import {
   LogOut,
   Moon,
   Sun,
+  Settings,
 } from 'lucide-react';
 import NavItem from './NavItem';
 import { signOut } from '@/lib/auth-client';
 import { useTheme } from '@/lib/theme-context';
+import { can } from '@/lib/permissions';
+import { useCurrentUser } from '@/lib/use-current-user';
+import type { PermissionFeature } from '@/lib/types';
 
-const NAV = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/vehicles', label: 'Vehicles', icon: Truck },
-  { href: '/drivers', label: 'Drivers', icon: Users },
-  { href: '/trips', label: 'Trips', icon: Route },
-  { href: '/maintenance', label: 'Maintenance', icon: Wrench },
-  { href: '/fuel', label: 'Fuel & Expenses', icon: Fuel },
-  { href: '/reports', label: 'Reports', icon: BarChart3 },
+const NAV: Array<{ href: string; label: string; icon: typeof LayoutDashboard; feature: PermissionFeature }> = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, feature: 'DASHBOARD' },
+  { href: '/vehicles', label: 'Vehicles', icon: Truck, feature: 'VEHICLES' },
+  { href: '/drivers', label: 'Drivers', icon: Users, feature: 'DRIVERS' },
+  { href: '/trips', label: 'Trips', icon: Route, feature: 'TRIPS' },
+  { href: '/maintenance', label: 'Maintenance', icon: Wrench, feature: 'MAINTENANCE' },
+  { href: '/fuel', label: 'Fuel & Expenses', icon: Fuel, feature: 'FUEL' },
+  { href: '/reports', label: 'Reports', icon: BarChart3, feature: 'REPORTS' },
+  { href: '/settings', label: 'Settings', icon: Settings, feature: 'SETTINGS' },
 ];
 
 interface Props {
@@ -36,6 +41,8 @@ interface Props {
 export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const { user } = useCurrentUser();
+  const visibleNav = NAV.filter((n) => can(user, n.feature, 'VIEW')); 
 
   const handleSignOut = async () => {
     await signOut();
@@ -51,8 +58,8 @@ export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
     >
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 flex flex-col gap-0.5 px-2">
-        {NAV.map((n) => (
-          <NavItem key={n.href} {...n} expanded={expanded} />
+        {visibleNav.map((n) => (
+          <NavItem key={n.href} href={n.href} label={n.label} icon={n.icon} expanded={expanded} />
         ))}
       </nav>
 

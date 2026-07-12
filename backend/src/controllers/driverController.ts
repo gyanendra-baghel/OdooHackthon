@@ -2,49 +2,46 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 
-// GET /api/drivers  (filter: status)
+function companyId(req: Request) {
+  const id = req.user?.companyId;
+  if (!id) throw new ApiError(403, 'Company context required');
+  return id;
+}
+
 export const listDrivers = asyncHandler(async (req: Request, res: Response) => {
   const { status } = req.query;
   const drivers = await prisma.driver.findMany({
-    where: { ...(status ? { status: str(status) as any } : {}) },
+    where: { companyId: companyId(req), ...(status ? { status: str(status) as any } : {}) },
     orderBy: { createdAt: 'desc' },
   });
   res.json(drivers);
 });
 
-// GET /api/drivers/available
-// Dispatch-eligible: status AVAILABLE, not SUSPENDED, not ON_TRIP, license not expired.
-export const listAvailableDrivers = asyncHandler(async (_req: Request, res: Response) => {
+export const listAvailableDrivers = asyncHandler(async (req: Request, res: Response) => {
   const drivers = await prisma.driver.findMany({
-    where: {
-      status: 'AVAILABLE',
-      licenseExpiry: { gte: new Date() },
-    },
+    where: { companyId: companyId(req), status: 'AVAILABLE', licenseExpiry: { gte: new Date() } },
     orderBy: { name: 'asc' },
   });
   res.json(drivers);
 });
 
-// GET /api/drivers/:id
 export const getDriver = asyncHandler(async (req: Request, res: Response) => {
-  const driver = await prisma.driver.findUnique({
-    where: { id: str(req.params.id) },
+  const driver = await prisma.driver.findFirst({
+    where: { id: str(req.params.id), companyId: companyId(req) },
     include: { trips: { orderBy: { createdAt: 'desc' }, take: 10, include: { vehicle: true } } },
   });
   if (!driver) throw new ApiError(404, 'Driver not found');
   res.json(driver);
 });
 
-// POST /api/drivers
 export const createDriver = asyncHandler(async (req: Request, res: Response) => {
-  const { name, licenseNumber, licenseCategory, licenseExpiry, contactNumber, safetyScore } =
-    req.body;
-
+  const { name, licenseNumber, licenseCategory, licenseExpiry, contactNumber, safetyScore } = req.body;
   const existing = await prisma.driver.findUnique({ where: { licenseNumber } });
   if (existing) throw new ApiError(400, 'licenseNumber already exists');
 
   const driver = await prisma.driver.create({
     data: {
+      companyId: companyId(req),
       name,
       licenseNumber,
       licenseCategory,
@@ -56,20 +53,21 @@ export const createDriver = asyncHandler(async (req: Request, res: Response) => 
   res.status(201).json(driver);
 });
 
-// PUT /api/drivers/:id  (also used to Suspend / Mark Off Duty via status)
 export const updateDriver = asyncHandler(async (req: Request, res: Response) => {
-  const { name, licenseNumber, licenseCategory, licenseExpiry, contactNumber, safetyScore, status } =
-    req.body;
+  const id = str(req.params.id);
+  const cid = companyId(req);
+  const { name, licenseNumber, licenseCategory, licenseExpiry, contactNumber, safetyScore, status } = req.body;
+
+  const existingDriver = await prisma.driver.findFirst({ where: { id, companyId: cid } });
+  if (!existingDriver) throw new ApiError(404, 'Driver not found');
 
   if (licenseNumber) {
-    const clash = await prisma.driver.findFirst({
-      where: { licenseNumber, NOT: { id: str(req.params.id) } },
-    });
+    const clash = await prisma.driver.findFirst({ where: { licenseNumber, NOT: { id } } });
     if (clash) throw new ApiError(400, 'licenseNumber already exists');
   }
 
   const driver = await prisma.driver.update({
-    where: { id: str(req.params.id) },
+    where: { id },
     data: {
       ...(name != null ? { name } : {}),
       ...(licenseNumber != null ? { licenseNumber } : {}),

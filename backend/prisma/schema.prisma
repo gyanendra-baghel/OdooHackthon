@@ -8,13 +8,17 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  id            String       @id @default(cuid())
+  email         String       @unique
+  emailVerified Boolean      @default(false)
   name          String
-  role          Role      @default(DISPATCHER)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  platformRole  PlatformRole @default(USER)
+  companyId     String?
+  roleId        String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  company       Company?     @relation(fields: [companyId], references: [id])
+  role          Role?        @relation(fields: [roleId], references: [id])
   sessions      Session[]
   accounts      Account[]
 }
@@ -57,15 +61,66 @@ model Verification {
   updatedAt  DateTime @updatedAt
 }
 
-enum Role {
-  FLEET_MANAGER
-  DISPATCHER
-  SAFETY_OFFICER
-  FINANCIAL_ANALYST
+enum PlatformRole {
+  SUPER_ADMIN
+  ADMIN
+  USER
+}
+
+model Company {
+  id              String           @id @default(cuid())
+  name            String
+  email           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  settings        CompanySettings?
+  users           User[]
+  roles           Role[]
+  vehicles        Vehicle[]
+  drivers         Driver[]
+  trips           Trip[]
+  maintenanceLogs MaintenanceLog[]
+  fuelLogs        FuelLog[]
+  expenses        Expense[]
+}
+
+model CompanySettings {
+  id        String  @id @default(cuid())
+  companyId String  @unique
+  name      String
+  email     String?
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  companyId   String?
+  name        String
+  description String?
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  company     Company?         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  users       User[]
+  permissions RolePermission[]
+
+  @@unique([companyId, name])
+}
+
+model RolePermission {
+  id      String  @id @default(cuid())
+  roleId  String
+  feature String
+  action  String
+  allowed Boolean @default(false)
+  role    Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, feature, action])
 }
 
 model Vehicle {
   id                 String           @id @default(cuid())
+  companyId          String
   registrationNumber String           @unique
   name               String
   type               String
@@ -78,6 +133,7 @@ model Vehicle {
   maintenanceLogs    MaintenanceLog[]
   fuelLogs           FuelLog[]
   expenses           Expense[]
+  company            Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdAt          DateTime         @default(now())
 }
 
@@ -90,6 +146,7 @@ enum VehicleStatus {
 
 model Driver {
   id              String       @id @default(cuid())
+  companyId       String
   name            String
   licenseNumber   String       @unique
   licenseCategory String
@@ -98,6 +155,7 @@ model Driver {
   safetyScore     Float        @default(100)
   status          DriverStatus @default(AVAILABLE)
   trips           Trip[]
+  company         Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
   createdAt       DateTime     @default(now())
 }
 
@@ -110,6 +168,7 @@ enum DriverStatus {
 
 model Trip {
   id              String     @id @default(cuid())
+  companyId       String
   source          String
   destination     String
   vehicleId       String
@@ -120,6 +179,7 @@ model Trip {
   fuelConsumed    Float?
   revenue         Float      @default(0)
   status          TripStatus @default(DRAFT)
+  company         Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vehicle         Vehicle    @relation(fields: [vehicleId], references: [id])
   driver          Driver     @relation(fields: [driverId], references: [id])
   createdAt       DateTime   @default(now())
@@ -135,11 +195,13 @@ enum TripStatus {
 
 model MaintenanceLog {
   id          String            @id @default(cuid())
+  companyId   String
   vehicleId   String
   type        String
   description String?
   cost        Float             @default(0)
   status      MaintenanceStatus @default(ACTIVE)
+  company     Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vehicle     Vehicle           @relation(fields: [vehicleId], references: [id])
   createdAt   DateTime          @default(now())
   closedAt    DateTime?
@@ -152,21 +214,25 @@ enum MaintenanceStatus {
 
 model FuelLog {
   id        String   @id @default(cuid())
+  companyId String
   vehicleId String
   liters    Float
   cost      Float
   date      DateTime
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
   createdAt DateTime @default(now())
 }
 
 model Expense {
   id          String      @id @default(cuid())
+  companyId   String
   vehicleId   String
   type        ExpenseType
   amount      Float
   description String?
   date        DateTime
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vehicle     Vehicle     @relation(fields: [vehicleId], references: [id])
   createdAt   DateTime    @default(now())
 }

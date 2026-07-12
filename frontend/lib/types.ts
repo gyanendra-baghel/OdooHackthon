@@ -1,6 +1,54 @@
 // Domain types mirroring the Prisma schema (kept in sync manually).
 
-export type Role = 'FLEET_MANAGER' | 'DISPATCHER' | 'SAFETY_OFFICER' | 'FINANCIAL_ANALYST';
+export type LegacyRole = 'FLEET_MANAGER' | 'DISPATCHER' | 'SAFETY_OFFICER' | 'FINANCIAL_ANALYST';
+export type PlatformRole = 'SUPER_ADMIN' | 'ADMIN' | 'USER';
+export type PermissionAction = 'VIEW' | 'CREATE' | 'UPDATE' | 'DELETE';
+export type PermissionFeature =
+  | 'DASHBOARD'
+  | 'VEHICLES'
+  | 'DRIVERS'
+  | 'TRIPS'
+  | 'MAINTENANCE'
+  | 'FUEL'
+  | 'EXPENSES'
+  | 'REPORTS'
+  | 'USERS'
+  | 'ROLES'
+  | 'SETTINGS';
+
+export interface RolePermission {
+  id: string;
+  roleId: string;
+  feature: PermissionFeature;
+  action: PermissionAction;
+  allowed: boolean;
+}
+
+export interface Role {
+  id: string;
+  companyId: string | null;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissions: RolePermission[];
+  _count?: { users: number };
+}
+
+export interface CurrentUser {
+  id: string;
+  email: string;
+  name: string;
+  platformRole: PlatformRole;
+  companyId: string | null;
+  roleId: string | null;
+  roleName: string | null;
+  permissions: string[];
+}
+
+export interface CompanySettingsPayload {
+  company: { id: string; name: string; email: string | null };
+  settings: { id: string; companyId: string; name: string; email: string | null } | null;
+}
 export type VehicleStatus = 'AVAILABLE' | 'ON_TRIP' | 'IN_SHOP' | 'RETIRED';
 export type DriverStatus = 'AVAILABLE' | 'ON_TRIP' | 'OFF_DUTY' | 'SUSPENDED';
 export type TripStatus = 'DRAFT' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED';
@@ -15,6 +63,7 @@ export type AnyStatus =
 
 export interface Vehicle {
   id: string;
+  companyId: string;
   registrationNumber: string;
   name: string;
   type: string;
@@ -28,6 +77,7 @@ export interface Vehicle {
 
 export interface Driver {
   id: string;
+  companyId: string;
   name: string;
   licenseNumber: string;
   licenseCategory: string;
@@ -40,6 +90,7 @@ export interface Driver {
 
 export interface Trip {
   id: string;
+  companyId: string;
   source: string;
   destination: string;
   vehicleId: string;
@@ -58,6 +109,7 @@ export interface Trip {
 
 export interface MaintenanceLog {
   id: string;
+  companyId: string;
   vehicleId: string;
   type: string;
   description: string | null;
@@ -70,6 +122,7 @@ export interface MaintenanceLog {
 
 export interface FuelLog {
   id: string;
+  companyId: string;
   vehicleId: string;
   liters: number;
   cost: number;
@@ -79,6 +132,7 @@ export interface FuelLog {
 
 export interface Expense {
   id: string;
+  companyId: string;
   vehicleId: string;
   type: ExpenseType;
   amount: number;

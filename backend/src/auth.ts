@@ -10,11 +10,21 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true },
   user: {
     additionalFields: {
-      role: {
+      platformRole: {
         type: 'string',
         required: false,
-        defaultValue: 'DISPATCHER',
-        input: false, // assigned post-registration, not settable at sign-up
+        defaultValue: 'USER',
+        input: false,
+      },
+      companyId: {
+        type: 'string',
+        required: false,
+        input: false,
+      },
+      roleId: {
+        type: 'string',
+        required: false,
+        input: false,
       },
     },
   },

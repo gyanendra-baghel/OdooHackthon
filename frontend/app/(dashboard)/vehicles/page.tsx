@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
-import { useSession } from '@/lib/auth-client';
-import type { Role, Vehicle } from '@/lib/types';
+import { can } from '@/lib/permissions';
+import { useCurrentUser } from '@/lib/use-current-user';
+import type { Vehicle } from '@/lib/types';
 import type { VehicleInput } from '@/lib/validations/vehicle';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -14,8 +15,11 @@ import VehicleDetailPanel from '@/components/vehicles/VehicleDetailPanel';
 import { Button } from '@/components/ui/button';
 
 export default function VehiclesPage() {
-  const { data: session } = useSession();
-  const canManage = (session?.user as { role?: Role } | undefined)?.role === 'FLEET_MANAGER';
+  const { user } = useCurrentUser();
+  const canCreate = can(user, 'VEHICLES', 'CREATE');
+  const canUpdate = can(user, 'VEHICLES', 'UPDATE');
+  const canDelete = can(user, 'VEHICLES', 'DELETE');
+  const canManage = canUpdate || canDelete;
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,7 +105,7 @@ export default function VehiclesPage() {
             },
           ]}
         />
-        {canManage && (
+        {canCreate && (
           <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
             + New Vehicle
           </Button>

@@ -1,19 +1,11 @@
 import { Router } from 'express';
-import { requireAuth, requireRole } from '../middleware/rbac';
-import {
-  listDrivers,
-  listAvailableDrivers,
-  getDriver,
-  createDriver,
-  updateDriver,
-} from '../controllers/driverController';
+import { requirePermission } from '../middleware/rbac';
+import { listDrivers, listAvailableDrivers, getDriver, createDriver, updateDriver } from '../controllers/driverController';
 
 const router = Router();
-
-router.get('/', requireAuth, listDrivers);
-router.get('/available', requireAuth, listAvailableDrivers);
-router.get('/:id', requireAuth, getDriver);
-router.post('/', requireRole('FLEET_MANAGER', 'SAFETY_OFFICER'), createDriver);
-router.put('/:id', requireRole('FLEET_MANAGER', 'SAFETY_OFFICER'), updateDriver);
-
+router.get('/', requirePermission('DRIVERS', 'VIEW'), listDrivers);
+router.get('/available', requirePermission('DRIVERS', 'VIEW'), listAvailableDrivers);
+router.get('/:id', requirePermission('DRIVERS', 'VIEW'), getDriver);
+router.post('/', requirePermission('DRIVERS', 'CREATE'), createDriver);
+router.put('/:id', requirePermission('DRIVERS', 'UPDATE'), updateDriver);
 export default router;

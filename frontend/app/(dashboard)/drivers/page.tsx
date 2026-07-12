@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
-import { useSession } from '@/lib/auth-client';
-import type { Driver, Role } from '@/lib/types';
+import { can } from '@/lib/permissions';
+import { useCurrentUser } from '@/lib/use-current-user';
+import type { Driver } from '@/lib/types';
 import type { DriverInput } from '@/lib/validations/driver';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -13,9 +14,10 @@ import { Button } from '@/components/ui/button';
 import { DriverProfilePrint } from '@/components/shared/PrintTemplates';
 
 export default function DriversPage() {
-  const { data: session } = useSession();
-  const role = (session?.user as { role?: Role } | undefined)?.role;
-  const canManage = role === 'FLEET_MANAGER' || role === 'SAFETY_OFFICER';
+  const { user } = useCurrentUser();
+  const canCreate = can(user, 'DRIVERS', 'CREATE');
+  const canUpdate = can(user, 'DRIVERS', 'UPDATE');
+  const canManage = canUpdate;
 
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +99,7 @@ export default function DriversPage() {
             },
           ]}
         />
-        {canManage && (
+        {canCreate && (
           <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
             + New Driver
           </Button>
