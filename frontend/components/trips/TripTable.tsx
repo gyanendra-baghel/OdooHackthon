@@ -14,9 +14,10 @@ interface Props {
   onDispatch: (t: Trip) => void;
   onComplete: (t: Trip) => void;
   onCancel: (t: Trip) => void;
+  onPrint?: (t: Trip) => void;
 }
 
-export default function TripTable({ data, isLoading, canManage, onDispatch, onComplete, onCancel }: Props) {
+export default function TripTable({ data, isLoading, canManage, onDispatch, onComplete, onCancel, onPrint }: Props) {
   const columns: ColumnDef<Trip, any>[] = [
     { header: 'Route', accessorFn: (t) => `${t.source} → ${t.destination}`, id: 'route' },
     { header: 'Driver', accessorFn: (t) => t.driver?.name ?? '—', id: 'driver' },
@@ -44,16 +45,23 @@ export default function TripTable({ data, isLoading, canManage, onDispatch, onCo
       id: 'actions',
       cell: ({ row }) => {
         const t = row.original;
-        if (!canManage) return null;
         const actions: any[] = [];
-        if (t.status === 'DRAFT') {
-          actions.push({ label: 'Dispatch', onClick: () => onDispatch(t) });
-          actions.push({ label: 'Cancel', onClick: () => onCancel(t), variant: 'destructive' });
-        } else if (t.status === 'DISPATCHED') {
-          actions.push({ label: 'Complete', onClick: () => onComplete(t) });
-          actions.push({ label: 'Cancel', onClick: () => onCancel(t), variant: 'destructive' });
+        
+        if (onPrint) {
+          actions.push({ label: 'Export Manifest (PDF)', onClick: () => onPrint(t) });
         }
-        return <ActionMenu actions={actions} />;
+        
+        if (canManage) {
+          if (t.status === 'DRAFT') {
+            actions.push({ label: 'Dispatch', onClick: () => onDispatch(t) });
+            actions.push({ label: 'Cancel', onClick: () => onCancel(t), variant: 'destructive' });
+          } else if (t.status === 'DISPATCHED') {
+            actions.push({ label: 'Complete', onClick: () => onComplete(t) });
+            actions.push({ label: 'Cancel', onClick: () => onCancel(t), variant: 'destructive' });
+          }
+        }
+        
+        return actions.length > 0 ? <ActionMenu actions={actions} /> : null;
       },
     },
   ];

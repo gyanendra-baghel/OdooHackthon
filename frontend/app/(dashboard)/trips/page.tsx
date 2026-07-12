@@ -14,6 +14,7 @@ import DispatchConfirmDialog from '@/components/trips/DispatchConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TripManifestPrint } from '@/components/shared/PrintTemplates';
 
 export default function TripsPage() {
   const { data: session } = useSession();
@@ -29,6 +30,17 @@ export default function TripsPage() {
   const [cancelling, setCancelling] = useState<Trip | null>(null);
   const [completing, setCompleting] = useState<Trip | null>(null);
   const [completeForm, setCompleteForm] = useState({ finalOdometer: '', fuelConsumed: '', revenue: '' });
+  const [printingTrip, setPrintingTrip] = useState<Trip | null>(null);
+
+  useEffect(() => {
+    if (printingTrip) {
+      const timer = setTimeout(() => {
+        window.print();
+        setPrintingTrip(null);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [printingTrip]);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -105,6 +117,7 @@ export default function TripsPage() {
         onDispatch={setDispatching}
         onComplete={setCompleting}
         onCancel={setCancelling}
+        onPrint={setPrintingTrip}
       />
 
       <FormModal title="New Trip" isOpen={createOpen} onClose={() => setCreateOpen(false)}>
@@ -169,6 +182,8 @@ export default function TripsPage() {
           </div>
         </div>
       </FormModal>
+
+      {printingTrip && <TripManifestPrint trip={printingTrip} />}
     </div>
   );
 }

@@ -408,3 +408,50 @@ body {
     @apply font-sans;
   }
 }
+
+/* ─── Print Styles ─────────────────────────────────── */
+@media print {
+  /* Hide dashboard navigation and buttons */
+  .topbar, 
+  aside,
+  .no-print,
+  button,
+  [role="dialog"],
+  [role="button"],
+  .filter-bar {
+    display: none !important;
+  }
+  
+  /* Reset dashboard layout margins */
+  main {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 0 !important;
+  }
+  
+  .min-h-screen {
+    min-height: auto !important;
+  }
+
+  body {
+    background-color: white !important;
+    color: black !important;
+  }
+  
+  /* Show custom printable templates */
+  .print-only {
+    display: block !important;
+  }
+  
+  /* Set A4 page details */
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+}
+
+@media screen {
+  .print-only {
+    display: none !important;
+  }
+}

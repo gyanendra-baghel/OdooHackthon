@@ -64,7 +64,22 @@ app.use((_req: Request, res: Response) => {
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  res.status(status).json({ error: err.message || 'Internal Server Error' });
+
+  let errorMessage = err.message || 'Internal Server Error';
+
+  // Check for database connection exhaustion/timeout errors and format cleanly
+  const messageStr = String(errorMessage);
+  if (
+    messageStr.includes('connections') ||
+    messageStr.includes('FATAL') ||
+    messageStr.includes('connection slots') ||
+    messageStr.includes('PrismaClientInitializationError') ||
+    err.name === 'PrismaClientInitializationError'
+  ) {
+    errorMessage = 'The database is currently experiencing heavy load. Please wait a few seconds and try again.';
+  }
+
+  res.status(status).json({ error: errorMessage });
 });
 
 app.listen(port, () => {
