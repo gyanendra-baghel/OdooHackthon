@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -9,6 +9,7 @@ import type { VehicleInput } from '@/lib/validations/vehicle';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import CsvExportButton from '@/components/shared/CsvExportButton';
 import VehicleTable from '@/components/vehicles/VehicleTable';
 import VehicleForm from '@/components/vehicles/VehicleForm';
 import VehicleDetailPanel from '@/components/vehicles/VehicleDetailPanel';
@@ -32,12 +33,12 @@ export default function VehiclesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Vehicle | undefined>();
   const [retiring, setRetiring] = useState<Vehicle | null>(null);
-  const [detail, setDetail] = useState<any>(null);
+  const [detail, setDetail] = useState<Vehicle | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await api.get<PaginatedResponse<Vehicle>>('/vehicles', { params: { page, pageSize, status: status || undefined } });
+      const r = await api.get<PaginatedResponse<Vehicle>>('/vehicles', { params: { page, pageSize, status: status || undefined, search: search || undefined } });
       setVehicles(r.data.data);
       setPagination(r.data.pagination);
     } catch (e) {
@@ -45,25 +46,23 @@ export default function VehiclesPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, status]);
+  }, [page, pageSize, search, status]);
 
   useEffect(() => {
     queueMicrotask(() => { void load(); });
   }, [load]);
 
-  const filtered = useMemo(
-    () =>
-      vehicles.filter(
-        (v) =>
-          !search || `${v.name} ${v.registrationNumber} ${v.type}`.toLowerCase().includes(search.toLowerCase())
-      ),
-    [vehicles, search]
-  );
-
-  const submit = async (data: VehicleInput) => {
+  const submit = async (data: VehicleInput, documents: File[]) => {
     try {
       if (editing) await api.put(`/vehicles/${editing.id}`, data);
-      else await api.post('/vehicles', data);
+      else if (documents.length > 0) {
+        const formData = new FormData();
+        Object.entries(data).forEach(([key, value]) => {
+          if (value != null) formData.append(key, String(value));
+        });
+        documents.forEach((document) => formData.append('documents', document));
+        await api.post('/vehicles', formData);
+      } else await api.post('/vehicles', data);
       setModalOpen(false);
       setEditing(undefined);
       await load();
@@ -101,8 +100,8 @@ export default function VehiclesPage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <FilterBar
           search={search}
-          onSearch={setSearch}
-          searchPlaceholder="Search fleet..."
+          onSearch={(value) => { setSearch(value); setPage(1); }}
+          searchPlaceholder="Search vehicles..."
           values={{ status }}
           onChange={(_k, v) => { setStatus(v); setPage(1); }}
           filters={[
@@ -113,15 +112,18 @@ export default function VehiclesPage() {
             },
           ]}
         />
-        {canCreate && (
-          <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
-            + New Vehicle
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <CsvExportButton endpoint="/vehicles/export/csv" filename="transitops-vehicles.csv" params={{ status: status || undefined, search: search || undefined }} />
+          {canCreate && (
+            <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
+              + New Vehicle
+            </Button>
+          )}
+        </div>
       </div>
 
       <VehicleTable
-        data={filtered}
+        data={vehicles}
         isLoading={loading}
         canManage={canManage}
         pagination={pagination}

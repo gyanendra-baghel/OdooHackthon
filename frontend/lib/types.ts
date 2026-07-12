@@ -110,6 +110,20 @@ export interface Vehicle {
   status: VehicleStatus;
   region: string | null;
   createdAt: string;
+  documents?: VehicleDocument[];
+}
+
+export interface VehicleDocument {
+  id: string;
+  companyId: string;
+  vehicleId: string;
+  originalName: string;
+  mimeType: string;
+  bytes: number;
+  cloudinaryPublicId: string;
+  cloudinarySecureUrl: string;
+  cloudinaryResourceType: string;
+  createdAt: string;
 }
 
 export interface Driver {

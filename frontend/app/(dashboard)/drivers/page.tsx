@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -8,6 +8,7 @@ import type { Driver, PaginatedResponse, PaginationMeta } from '@/lib/types';
 import type { DriverInput } from '@/lib/validations/driver';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
+import CsvExportButton from '@/components/shared/CsvExportButton';
 import DriverTable from '@/components/drivers/DriverTable';
 import DriverForm from '@/components/drivers/DriverForm';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,7 @@ export default function DriversPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await api.get<PaginatedResponse<Driver>>('/drivers', { params: { page, pageSize, status: status || undefined } });
+      const r = await api.get<PaginatedResponse<Driver>>('/drivers', { params: { page, pageSize, status: status || undefined, search: search || undefined } });
       setDrivers(r.data.data);
       setPagination(r.data.pagination);
     } catch (e) {
@@ -62,16 +63,11 @@ export default function DriversPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, status]);
+  }, [page, pageSize, search, status]);
 
   useEffect(() => {
     queueMicrotask(() => { void load(); });
   }, [load]);
-
-  const filtered = useMemo(
-    () => drivers.filter((d) => !search || `${d.name} ${d.licenseNumber}`.toLowerCase().includes(search.toLowerCase())),
-    [drivers, search]
-  );
 
   const submit = async (data: DriverInput) => {
     try {
@@ -125,7 +121,7 @@ export default function DriversPage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <FilterBar
           search={search}
-          onSearch={setSearch}
+          onSearch={(value) => { setSearch(value); setPage(1); }}
           searchPlaceholder="Search drivers..."
           values={{ status }}
           onChange={(_k, v) => { setStatus(v); setPage(1); }}
@@ -137,15 +133,18 @@ export default function DriversPage() {
             },
           ]}
         />
-        {canCreate && (
-          <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
-            + New Driver
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <CsvExportButton endpoint="/drivers/export/csv" filename="transitops-drivers.csv" params={{ status: status || undefined, search: search || undefined }} />
+          {canCreate && (
+            <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
+              + New Driver
+            </Button>
+          )}
+        </div>
       </div>
 
       <DriverTable
-        data={filtered}
+        data={drivers}
         isLoading={loading}
         canManage={canManage}
         pagination={pagination}

@@ -68,21 +68,22 @@ enum PlatformRole {
 }
 
 model Company {
-  id              String           @id @default(cuid())
-  name            String
-  email           String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  settings        CompanySettings?
-  smtpSettings    SmtpSettings?
-  users           User[]
-  roles           Role[]
-  vehicles        Vehicle[]
-  drivers         Driver[]
-  trips           Trip[]
-  maintenanceLogs MaintenanceLog[]
-  fuelLogs        FuelLog[]
-  expenses        Expense[]
+  id               String            @id @default(cuid())
+  name             String
+  email            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  settings         CompanySettings?
+  smtpSettings     SmtpSettings?
+  users            User[]
+  roles            Role[]
+  vehicles         Vehicle[]
+  vehicleDocuments VehicleDocument[]
+  drivers          Driver[]
+  trips            Trip[]
+  maintenanceLogs  MaintenanceLog[]
+  fuelLogs         FuelLog[]
+  expenses         Expense[]
 }
 
 model CompanySettings {
@@ -134,22 +135,41 @@ model RolePermission {
 }
 
 model Vehicle {
-  id                 String           @id @default(cuid())
+  id                 String            @id @default(cuid())
   companyId          String
-  registrationNumber String           @unique
+  registrationNumber String            @unique
   name               String
   type               String
   maxLoadCapacity    Float
-  odometer           Float            @default(0)
+  odometer           Float             @default(0)
   acquisitionCost    Float
-  status             VehicleStatus    @default(AVAILABLE)
+  status             VehicleStatus     @default(AVAILABLE)
   region             String?
   trips              Trip[]
   maintenanceLogs    MaintenanceLog[]
   fuelLogs           FuelLog[]
   expenses           Expense[]
-  company            Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  createdAt          DateTime         @default(now())
+  documents          VehicleDocument[]
+  company            Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt          DateTime          @default(now())
+}
+
+model VehicleDocument {
+  id                     String   @id @default(cuid())
+  companyId              String
+  vehicleId              String
+  originalName           String
+  mimeType               String
+  bytes                  Int
+  cloudinaryPublicId     String
+  cloudinarySecureUrl    String
+  cloudinaryResourceType String
+  createdAt              DateTime @default(now())
+  company                Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vehicle                Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([vehicleId])
 }
 
 enum VehicleStatus {

@@ -4,6 +4,13 @@ TransitOps is a centralized, end-to-end transport operations platform designed t
 
 ---
 
+## Screenshots
+
+### Login
+![TransitOps login screen](docs/screenshots/login.png)
+
+---
+
 ## 1. Project Objective & Context
 Logistics operations often suffer from scheduling conflicts, underutilized vehicles, missed maintenance cycles, expired driver licenses, and inaccurate expense tracking. 
 **TransitOps** solves these problems by providing:

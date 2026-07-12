@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 import { getPagination, paginated } from '../lib/pagination';
+import { sendCsv } from '../lib/csv';
 import { sendCompanyMail } from '../lib/mailer';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,15 +14,39 @@ function companyId(req: Request) {
   return id;
 }
 
+function driverWhere(req: Request): Prisma.DriverWhereInput {
+  const { status, search } = req.query;
+  const term = str(search)?.trim();
+  return {
+    companyId: companyId(req),
+    ...(status ? { status: str(status) as any } : {}),
+    ...(term
+      ? {
+          OR: [
+            { name: { contains: term, mode: 'insensitive' } },
+            { licenseNumber: { contains: term, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+}
+
 export const listDrivers = asyncHandler(async (req: Request, res: Response) => {
-  const { status } = req.query;
   const pagination = getPagination(req);
-  const where = { companyId: companyId(req), ...(status ? { status: str(status) as any } : {}) };
+  const where = driverWhere(req);
   const [drivers, total] = await prisma.$transaction([
     prisma.driver.findMany({ where, orderBy: { createdAt: 'desc' }, skip: pagination.skip, take: pagination.take }),
     prisma.driver.count({ where }),
   ]);
   res.json(paginated(drivers, total, pagination));
+});
+
+export const exportDriversCsv = asyncHandler(async (req: Request, res: Response) => {
+  const drivers = await prisma.driver.findMany({ where: driverWhere(req), orderBy: { createdAt: 'desc' } });
+  sendCsv(res, 'transitops-drivers.csv', [
+    ['Name', 'License Number', 'Category', 'License Expiry', 'Contact Number', 'Safety Score', 'Status', 'Created At'],
+    ...drivers.map((d) => [d.name, d.licenseNumber, d.licenseCategory, d.licenseExpiry, d.contactNumber, d.safetyScore, d.status, d.createdAt]),
+  ]);
 });
 
 export const listAvailableDrivers = asyncHandler(async (req: Request, res: Response) => {
