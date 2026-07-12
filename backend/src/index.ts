@@ -3,61 +3,70 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
+import { toNodeHandler } from 'better-auth/node';
+import { auth } from './auth';
 
-// Load environment variables
+import vehiclesRouter from './routes/vehicles';
+import driversRouter from './routes/drivers';
+import tripsRouter from './routes/trips';
+import maintenanceRouter from './routes/maintenance';
+import fuelRouter from './routes/fuel';
+import reportsRouter from './routes/reports';
+import usersRouter from './routes/users';
+
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT || 5000;
+const port = process.env.PORT || 4000;
+const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000';
 
-// Security Middleware
 app.use(helmet());
+app.use(
+  cors({
+    origin: corsOrigin,
+    credentials: true,
+  })
+);
+app.use(morgan('dev'));
 
-// CORS Configuration
-const corsOrigin = process.env.CORS_ORIGIN || '*';
-app.use(cors({
-  origin: corsOrigin === '*' ? true : corsOrigin,
-  credentials: true
-}));
+// BetterAuth handler MUST come before express.json() (it reads the raw body).
+// Express 5 wildcard syntax: /api/auth/{*any}
+app.all('/api/auth/{*any}', toNodeHandler(auth));
 
-// Request Body Parsing
+// Body parsing for all other routes.
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// HTTP Request Logging
-app.use(morgan('dev'));
-
-// Health Check API
-app.get('/api/health', (req: Request, res: Response) => {
-  res.status(200).json({
-    status: 'healthy',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime()
-  });
+// Health check
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
 });
 
-// Root Route
-app.get('/', (req: Request, res: Response) => {
+// Feature routes
+app.use('/api/vehicles', vehiclesRouter);
+app.use('/api/drivers', driversRouter);
+app.use('/api/trips', tripsRouter);
+app.use('/api/maintenance', maintenanceRouter);
+app.use('/api', fuelRouter); // /api/fuel, /api/expenses
+app.use('/api/reports', reportsRouter);
+app.use('/api/users', usersRouter);
+
+app.get('/', (_req: Request, res: Response) => {
   res.send('TransitOps API is running.');
 });
 
-// 404 Route Not Found Handler
-app.use((req: Request, res: Response, next: NextFunction) => {
+// 404
+app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// Global Error Handler
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({
-    error: {
-      message: err.message || 'Internal Server Error',
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-    }
-  });
+// Global error handler
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: err.message || 'Internal Server Error' });
 });
 
-// Start Server
 app.listen(port, () => {
-  console.log(`[server]: Server is running at http://localhost:${port}`);
+  console.log(`[server]: TransitOps API running at http://localhost:${port}`);
 });
