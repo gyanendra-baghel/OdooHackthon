@@ -1,4 +1,5 @@
 import Sparkline from './Sparkline';
+import { Card, CardContent } from '@/components/ui/card';
 
 interface Props {
   label: string;
@@ -11,17 +12,19 @@ interface Props {
 
 export default function KPICard({ label, value, delta, deltaDirection, sparklineData, sparklineColor }: Props) {
   return (
-    <div className="kpi-card">
-      <span className="kpi-card__label">{label}</span>
-      <span className="kpi-card__value">{value}</span>
-      {delta && (
-        <span className={`kpi-card__delta kpi-card__delta--${deltaDirection ?? 'up'}`}>
-          {deltaDirection === 'down' ? '▼' : '▲'} {delta}
-        </span>
-      )}
-      {sparklineData && sparklineData.length > 0 && (
-        <Sparkline data={sparklineData} color={sparklineColor} />
-      )}
-    </div>
+    <Card className="rounded-lg">
+      <CardContent className="flex flex-col gap-1 px-5 py-4">
+        <span className="text-sm text-slate-500">{label}</span>
+        <span className="text-3xl font-bold leading-none text-slate-800">{value}</span>
+        {delta && (
+          <span className={`kpi-card__delta kpi-card__delta--${deltaDirection ?? 'up'}`}>
+            {deltaDirection === 'down' ? '▼' : '▲'} {delta}
+          </span>
+        )}
+        {sparklineData && sparklineData.length > 0 && (
+          <Sparkline data={sparklineData} color={sparklineColor} />
+        )}
+      </CardContent>
+    </Card>
   );
 }

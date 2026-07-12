@@ -1,6 +1,15 @@
 'use client';
 
-import * as AlertDialog from '@radix-ui/react-alert-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface Props {
   title: string;
@@ -22,33 +31,26 @@ export default function ConfirmDialog({
   variant = 'default',
 }: Props) {
   return (
-    <AlertDialog.Root open={isOpen} onOpenChange={(o) => !o && onCancel()}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="dialog-overlay" />
-        <AlertDialog.Content className="dialog-content">
-          <AlertDialog.Title className="confirm-dialog__title">{title}</AlertDialog.Title>
+    <AlertDialog open={isOpen} onOpenChange={(o) => !o && onCancel()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && (
-            <AlertDialog.Description asChild>
+            <AlertDialogDescription asChild>
               <div className="confirm-dialog__desc">{description}</div>
-            </AlertDialog.Description>
+            </AlertDialogDescription>
           )}
-          <div className="form-modal__footer">
-            <AlertDialog.Cancel asChild>
-              <button className="btn-secondary" onClick={onCancel}>
-                Cancel
-              </button>
-            </AlertDialog.Cancel>
-            <AlertDialog.Action asChild>
-              <button
-                className={variant === 'destructive' ? 'btn-danger' : 'btn-primary'}
-                onClick={onConfirm}
-              >
-                {confirmLabel}
-              </button>
-            </AlertDialog.Action>
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onCancel}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant={variant === 'destructive' ? 'destructive' : 'default'}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

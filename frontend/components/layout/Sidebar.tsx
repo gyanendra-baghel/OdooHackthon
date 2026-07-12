@@ -15,9 +15,8 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import NavItem from './NavItem';
-import { signOut, useSession } from '@/lib/auth-client';
-import { ROLE_LABEL } from '@/lib/utils';
-import type { Role } from '@/lib/types';
+import { signOut } from '@/lib/auth-client';
+import { Button } from '@/components/ui/button';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -39,8 +38,6 @@ interface Props {
 
 export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePin }: Props) {
   const router = useRouter();
-  const { data: session } = useSession();
-  const user = session?.user as { name?: string; email?: string; role?: Role } | undefined;
 
   const handleSignOut = async () => {
     await signOut();
@@ -66,13 +63,15 @@ export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePi
         >
           TransitOps
         </span>
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={onTogglePin}
           title={pinned ? 'Unpin sidebar' : 'Keep sidebar open'}
-          className={`ml-auto action-menu__trigger shrink-0 ${expanded ? '' : 'hidden'}`}
+          className={`ml-auto shrink-0 ${expanded ? '' : 'hidden'}`}
         >
           {pinned ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
-        </button>
+        </Button>
       </div>
 
       {/* Nav */}
@@ -86,16 +85,18 @@ export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePi
       <div className="border-t border-slate-200 p-2 flex flex-col gap-2 shrink-0">
         <div className={`flex items-center gap-1 ${expanded ? 'justify-start' : 'flex-col'}`}>
           {/* Dark mode — disabled for now */}
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             disabled
             title="Dark mode (coming soon)"
-            className="action-menu__trigger opacity-40 cursor-not-allowed"
+            className="opacity-40 cursor-not-allowed"
           >
             <Moon size={16} />
-          </button>
-          <button onClick={handleSignOut} title="Sign out" className="action-menu__trigger">
+          </Button>
+          <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
             <LogOut size={16} />
-          </button>
+          </Button>
           {expanded && <span className="text-xs text-slate-400 ml-1">Sign out</span>}
         </div>
       </div>

@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn } from '@/lib/auth-client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const DEMO = [
   { label: 'Fleet Manager', email: 'manager@transitops.dev' },
@@ -42,36 +45,37 @@ export default function LoginPage() {
 
         <div className="entity-form">
           <div>
-            <label>Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Label>Email</Label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div>
-            <label>Password</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Label>Password</Label>
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
         </div>
 
         {error && <p className="entity-form__error">{error}</p>}
 
-        <button type="submit" className="btn-primary justify-center" disabled={loading}>
+        <Button type="submit" disabled={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
-        </button>
+        </Button>
 
         <div className="border-t border-slate-200 pt-4">
           <p className="text-xs text-slate-400 mb-2">Demo accounts (password: {DEMO_PASSWORD})</p>
           <div className="grid grid-cols-2 gap-2">
             {DEMO.map((d) => (
-              <button
+              <Button
                 key={d.email}
                 type="button"
-                className="btn-secondary justify-center text-xs"
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   setEmail(d.email);
                   setPassword(DEMO_PASSWORD);
                 }}
               >
                 {d.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

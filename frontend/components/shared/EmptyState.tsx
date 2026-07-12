@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+
 export default function EmptyState({
   message,
   action,
@@ -9,9 +11,9 @@ export default function EmptyState({
     <div className="empty-state">
       <p>{message}</p>
       {action && (
-        <button className="btn-secondary" onClick={action.onClick}>
+        <Button variant="outline" onClick={action.onClick}>
           {action.label}
-        </button>
+        </Button>
       )}
     </div>
   );

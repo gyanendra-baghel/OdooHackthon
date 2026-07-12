@@ -5,13 +5,15 @@ import { api, apiError } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import type { Role, Trip } from '@/lib/types';
 import type { TripInput } from '@/lib/validations/trip';
-import PageHeader from '@/components/shared/PageHeader';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import TripTable from '@/components/trips/TripTable';
 import TripForm from '@/components/trips/TripForm';
 import DispatchConfirmDialog from '@/components/trips/DispatchConfirmDialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function TripsPage() {
   const { data: session } = useSession();
@@ -37,7 +39,13 @@ export default function TripsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    api
+      .get<Trip[]>('/trips')
+      .then((r) => setTrips(r.data))
+      .catch((e) => setError(apiError(e)))
+      .finally(() => setLoading(false));
+  }, []);
 
   const filtered = useMemo(() => trips.filter((t) => !status || t.status === status), [trips, status]);
 
@@ -73,24 +81,22 @@ export default function TripsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Trips"
-        subtitle={`${trips.length} trips`}
-        action={canManage ? { label: '+ New Trip', onClick: () => setCreateOpen(true) } : undefined}
-      />
       {error && <p className="entity-form__error mb-4">{error}</p>}
 
-      <FilterBar
-        values={{ status }}
-        onChange={(_k, v) => setStatus(v)}
-        filters={[
-          {
-            key: 'status',
-            label: 'Status',
-            options: ['DRAFT', 'DISPATCHED', 'COMPLETED', 'CANCELLED'].map((s) => ({ label: s, value: s })),
-          },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <FilterBar
+          values={{ status }}
+          onChange={(_k, v) => setStatus(v)}
+          filters={[
+            {
+              key: 'status',
+              label: 'Status',
+              options: ['DRAFT', 'DISPATCHED', 'COMPLETED', 'CANCELLED'].map((s) => ({ label: s, value: s })),
+            },
+          ]}
+        />
+        {canManage && <Button onClick={() => setCreateOpen(true)}>+ New Trip</Button>}
+      </div>
 
       <TripTable
         data={filtered}
@@ -130,36 +136,36 @@ export default function TripsPage() {
       <FormModal title="Complete Trip" isOpen={!!completing} onClose={() => setCompleting(null)}>
         <div className="entity-form">
           <div>
-            <label>Final Odometer (km)</label>
-            <input
+            <Label>Final Odometer (km)</Label>
+            <Input
               type="number"
               value={completeForm.finalOdometer}
               onChange={(e) => setCompleteForm((f) => ({ ...f, finalOdometer: e.target.value }))}
             />
           </div>
           <div>
-            <label>Fuel Consumed (L)</label>
-            <input
+            <Label>Fuel Consumed (L)</Label>
+            <Input
               type="number"
               value={completeForm.fuelConsumed}
               onChange={(e) => setCompleteForm((f) => ({ ...f, fuelConsumed: e.target.value }))}
             />
           </div>
           <div>
-            <label>Revenue (₹)</label>
-            <input
+            <Label>Revenue (₹)</Label>
+            <Input
               type="number"
               value={completeForm.revenue}
               onChange={(e) => setCompleteForm((f) => ({ ...f, revenue: e.target.value }))}
             />
           </div>
           <div className="form-modal__footer">
-            <button className="btn-secondary" onClick={() => setCompleting(null)}>
+            <Button variant="outline" onClick={() => setCompleting(null)}>
               Cancel
-            </button>
-            <button className="btn-primary" onClick={doComplete}>
+            </Button>
+            <Button onClick={doComplete}>
               Complete trip
-            </button>
+            </Button>
           </div>
         </div>
       </FormModal>

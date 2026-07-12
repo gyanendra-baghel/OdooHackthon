@@ -1,7 +1,8 @@
-import clsx, { type ClassValue } from 'clsx';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 import type { AnyStatus, ExpenseType, Role } from './types';
 
-export const cn = (...inputs: ClassValue[]) => clsx(inputs);
+export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
 export const inr = (n: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0);
@@ -14,7 +15,6 @@ export const fmtDate = (d: string | Date | null | undefined) => {
   return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-// Status -> badge color variant (per design spec).
 const STATUS_VARIANT: Record<string, string> = {
   AVAILABLE: 'green',
   ON_TRIP: 'blue',
@@ -44,7 +44,6 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 export const EXPENSE_TYPES: ExpenseType[] = ['TOLL', 'MAINTENANCE', 'FUEL', 'OTHER'];
 
-// Days until license expiry -> badge tier.
 export function expiryTier(expiry: string | Date): 'ok' | 'warning' | 'expired' {
   const days = Math.ceil((new Date(expiry).getTime() - Date.now()) / 86400000);
   if (days < 0) return 'expired';

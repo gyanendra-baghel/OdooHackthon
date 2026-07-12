@@ -5,13 +5,13 @@ import { api, apiError } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import type { Role, Vehicle } from '@/lib/types';
 import type { VehicleInput } from '@/lib/validations/vehicle';
-import PageHeader from '@/components/shared/PageHeader';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import VehicleTable from '@/components/vehicles/VehicleTable';
 import VehicleForm from '@/components/vehicles/VehicleForm';
 import VehicleDetailPanel from '@/components/vehicles/VehicleDetailPanel';
+import { Button } from '@/components/ui/button';
 
 export default function VehiclesPage() {
   const { data: session } = useSession();
@@ -84,27 +84,29 @@ export default function VehiclesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Vehicles"
-        subtitle={`${vehicles.length} in fleet`}
-        action={canManage ? { label: '+ New Vehicle', onClick: () => { setEditing(undefined); setModalOpen(true); } } : undefined}
-      />
       {error && <p className="entity-form__error mb-4">{error}</p>}
 
-      <FilterBar
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search vehicles..."
-        values={{ status }}
-        onChange={(_k, v) => setStatus(v)}
-        filters={[
-          {
-            key: 'status',
-            label: 'Status',
-            options: ['AVAILABLE', 'ON_TRIP', 'IN_SHOP', 'RETIRED'].map((s) => ({ label: s, value: s })),
-          },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          searchPlaceholder="Search vehicles..."
+          values={{ status }}
+          onChange={(_k, v) => setStatus(v)}
+          filters={[
+            {
+              key: 'status',
+              label: 'Status',
+              options: ['AVAILABLE', 'ON_TRIP', 'IN_SHOP', 'RETIRED'].map((s) => ({ label: s, value: s })),
+            },
+          ]}
+        />
+        {canManage && (
+          <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
+            + New Vehicle
+          </Button>
+        )}
+      </div>
 
       <VehicleTable
         data={filtered}

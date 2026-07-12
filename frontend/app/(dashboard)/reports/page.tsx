@@ -27,11 +27,7 @@ export default function ReportsPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-header__title">Reports & Analytics</h1>
-          <p className="page-header__subtitle">Fleet efficiency, cost, utilization and ROI</p>
-        </div>
+      <div className="mb-4 flex justify-end">
         <ExportButton />
       </div>
 

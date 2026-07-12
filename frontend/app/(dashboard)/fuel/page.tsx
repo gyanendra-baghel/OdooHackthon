@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import type { Expense, FuelLog } from '@/lib/types';
 import type { FuelInput, ExpenseInput } from '@/lib/validations/fuel';
-import PageHeader from '@/components/shared/PageHeader';
 import SectionCard from '@/components/shared/SectionCard';
 import FormModal from '@/components/shared/FormModal';
 import FuelLogTable from '@/components/fuel/FuelLogTable';
 import FuelLogForm from '@/components/fuel/FuelLogForm';
 import ExpenseTable from '@/components/fuel/ExpenseTable';
 import ExpenseForm from '@/components/fuel/ExpenseForm';
+import { Button } from '@/components/ui/button';
 
 export default function FuelPage() {
   const [fuel, setFuel] = useState<FuelLog[]>([]);
@@ -31,7 +31,15 @@ export default function FuelPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    Promise.all([api.get<FuelLog[]>('/fuel'), api.get<Expense[]>('/expenses')])
+      .then(([f, e]) => {
+        setFuel(f.data);
+        setExpenses(e.data);
+      })
+      .catch((e) => setError(apiError(e)))
+      .finally(() => setLoading(false));
+  }, []);
 
   const addFuel = async (data: FuelInput) => {
     try {
@@ -55,24 +63,23 @@ export default function FuelPage() {
 
   return (
     <div>
-      <PageHeader title="Fuel & Expenses" subtitle="Operational cost logging" />
       {error && <p className="entity-form__error mb-4">{error}</p>}
 
       <div className="flex flex-col gap-6">
         <SectionCard title="Fuel Logs">
           <div className="flex justify-end mb-3">
-            <button className="btn-primary" onClick={() => setFuelOpen(true)}>
+            <Button onClick={() => setFuelOpen(true)}>
               + Add Fuel Log
-            </button>
+            </Button>
           </div>
           <FuelLogTable data={fuel} isLoading={loading} />
         </SectionCard>
 
         <SectionCard title="Expenses">
           <div className="flex justify-end mb-3">
-            <button className="btn-primary" onClick={() => setExpenseOpen(true)}>
+            <Button onClick={() => setExpenseOpen(true)}>
               + Add Expense
-            </button>
+            </Button>
           </div>
           <ExpenseTable data={expenses} isLoading={loading} />
         </SectionCard>
