@@ -63,9 +63,23 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-slate-100 dark:bg-slate-950 lg:bg-white lg:dark:bg-slate-900 font-sans">
       {/* Left Column - Desktop Side Panel */}
-      <div className="hidden lg:flex lg:col-span-5 bg-slate-950 flex-col justify-between p-12 xl:p-16 text-white relative">
+      <div className="hidden lg:flex lg:col-span-5 bg-slate-950 flex-col justify-between p-12 xl:p-16 text-white relative overflow-hidden">
+        {/* Background Looping YouTube Video */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          <iframe
+            src="https://www.youtube.com/embed/9lLGv6cAw0s?autoplay=1&mute=1&loop=1&playlist=9lLGv6cAw0s&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1"
+            title="Background Video"
+            className="absolute top-1/2 left-1/2 w-[350%] h-[350%] -translate-x-1/2 -translate-y-1/2 object-cover pointer-events-none border-0"
+            allow="autoplay; encrypted-media"
+            tabIndex={-1}
+          />
+        </div>
+
+        {/* Dark Blue Overlay with Blur */}
+        <div className="absolute inset-0 z-10 bg-blue-950/75 backdrop-blur-sm pointer-events-none" />
+
         {/* Logo Header */}
-        <div className="flex items-center gap-3">
+        <div className="relative z-20 flex items-center gap-3">
           <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-600 text-white shadow-sm">
             <Truck size={20} />
           </div>
@@ -76,7 +90,7 @@ export default function LoginPage() {
         </div>
 
         {/* Informational Center Section */}
-        <div className="my-auto flex flex-col gap-5 max-w-sm">
+        <div className="relative z-20 my-auto flex flex-col gap-5 max-w-sm">
           <div className="space-y-1">
             <h2 className="text-lg font-bold tracking-tight text-white">
               One login, dynamic roles
@@ -105,7 +119,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">
+        <div className="relative z-20 text-[10px] text-slate-500 uppercase tracking-widest font-semibold">
           TransitOps &copy; 2026 &middot; RBAC Enabled
         </div>
       </div>

@@ -58,11 +58,16 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
       </div>
 
       {user && (
-        <div 
-          className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer mr-2"
-          title={`${user.roleName || user.platformRole}`}
-        >
-          <User size={16} />
+        <div className="flex items-center gap-2 mr-2">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            {user.roleName || user.platformRole}
+          </span>
+          <div 
+            className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer"
+            title={`${user.roleName || user.platformRole}`}
+          >
+            <User size={16} />
+          </div>
         </div>
       )}
     </header>
