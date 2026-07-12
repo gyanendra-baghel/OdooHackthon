@@ -11,9 +11,11 @@ import {
   BarChart3,
   LogOut,
   Moon,
+  Sun,
 } from 'lucide-react';
 import NavItem from './NavItem';
 import { signOut } from '@/lib/auth-client';
+import { useTheme } from '@/lib/theme-context';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,6 +35,7 @@ interface Props {
 
 export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
 
   const handleSignOut = async () => {
     await signOut();
@@ -43,7 +46,7 @@ export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
     <aside
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
-      className={`fixed top-12 bottom-0 left-0 z-30 bg-white border-r border-slate-200
+      className={`fixed top-12 bottom-0 left-0 z-30 bg-sidebar border-r border-sidebar-border
         flex flex-col overflow-hidden transition-[width] duration-300 ease-in-out ${expanded ? 'w-56' : 'w-16'}`}
     >
       {/* Nav */}
@@ -54,27 +57,32 @@ export default function Sidebar({ expanded, onEnter, onLeave }: Props) {
       </nav>
 
       {/* Footer */}
-      <div className="border-t border-slate-100 p-2 flex flex-col gap-0.5 shrink-0">
-        {/* Dark mode switcher (disabled for now) */}
-        <div
-          title="Dark mode (coming soon)"
-          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-400 opacity-40 cursor-not-allowed w-full"
+      <div className="border-t border-sidebar-border p-2 flex flex-col gap-0.5 shrink-0">
+        {/* Dark mode switcher */}
+        <button
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors w-full cursor-pointer text-left"
         >
-          <Moon size={18} className="shrink-0" />
+          {theme === 'dark' ? (
+            <Sun size={18} className="shrink-0 text-amber-500" />
+          ) : (
+            <Moon size={18} className="shrink-0 text-slate-500" />
+          )}
           <span
             className={`whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out ${
               expanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
             }`}
           >
-            Dark Mode
+            {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
           </span>
-        </div>
+        </button>
 
         {/* Sign out */}
         <button
           onClick={handleSignOut}
           title="Sign out"
-          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors w-full cursor-pointer text-left"
+          className="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors w-full cursor-pointer text-left"
         >
           <LogOut size={18} className="shrink-0" />
           <span

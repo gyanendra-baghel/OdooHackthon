@@ -49,7 +49,7 @@
 
 /* ─── Base ─────────────────────────────────────────── */
 body {
-  @apply bg-slate-50 text-slate-800 font-sans antialiased;
+  @apply bg-background text-foreground font-sans antialiased;
 }
 
 @layer components {
@@ -68,22 +68,22 @@ body {
   }
 
   .nav-item {
-    @apply flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors;
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors;
   }
   .nav-item--active {
-    @apply bg-blue-50 text-blue-700 font-medium hover:bg-blue-50;
+    @apply bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400 font-medium hover:bg-blue-50 dark:hover:bg-blue-950/40;
   }
 
   .topbar {
-    @apply h-12 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-10;
+    @apply h-12 bg-card border-b border-border flex items-center justify-between px-6 sticky top-0 z-10;
   }
 
   /* ─── Page Shell ─────────────────────────────────── */
   .section-card {
-    @apply bg-white border border-slate-200 rounded-lg p-5;
+    @apply bg-card border border-border rounded-lg p-5;
   }
   .section-card__title {
-    @apply text-sm font-semibold text-slate-600 mb-4;
+    @apply text-sm font-semibold text-slate-600 dark:text-slate-400 mb-4;
   }
 
   /* ─── KPI ────────────────────────────────────────── */
@@ -91,13 +91,13 @@ body {
     @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6;
   }
   .kpi-card {
-    @apply bg-white border border-slate-200 rounded-lg px-5 py-4 flex flex-col gap-1;
+    @apply bg-card border border-border rounded-lg px-5 py-4 flex flex-col gap-1;
   }
   .kpi-card__value {
-    @apply text-3xl font-bold text-slate-800 leading-none;
+    @apply text-3xl font-bold text-foreground leading-none;
   }
   .kpi-card__label {
-    @apply text-sm text-slate-500;
+    @apply text-sm text-muted-foreground;
   }
   .kpi-card__delta {
     @apply text-xs font-medium mt-1;
@@ -113,7 +113,7 @@ body {
     @apply mt-2;
   }
   .skeleton-kpi {
-    @apply border border-slate-200 rounded-lg px-5 py-4 h-28 animate-pulse bg-slate-100;
+    @apply border border-border rounded-lg px-5 py-4 h-28 animate-pulse bg-muted;
   }
 
   /* ─── Status Badge ───────────────────────────────── */
@@ -155,19 +155,19 @@ body {
     @apply w-full text-sm border-collapse;
   }
   .data-table__header {
-    @apply sticky top-0 bg-white z-10;
+    @apply sticky top-0 bg-card z-10;
   }
   .data-table__header th {
-    @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-200 whitespace-nowrap;
+    @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground border-b border-border whitespace-nowrap;
   }
   .data-table__header th.numeric {
     @apply text-right;
   }
   .data-table__row {
-    @apply border-b border-slate-100 hover:bg-slate-50 transition-colors;
+    @apply border-b border-border/40 hover:bg-muted/50 transition-colors;
   }
   .data-table__cell {
-    @apply px-4 py-3 text-slate-700 align-middle;
+    @apply px-4 py-3 text-foreground align-middle;
   }
   .data-table__cell.numeric {
     @apply text-right tabular-nums;
@@ -180,7 +180,7 @@ body {
     @apply px-4 py-3;
   }
   .skeleton-cell span {
-    @apply block h-4 bg-slate-200 rounded;
+    @apply block h-4 bg-muted rounded;
   }
 
   /* ─── Filter Bar ─────────────────────────────────── */
@@ -188,10 +188,10 @@ body {
     @apply flex items-center gap-3 mb-4 flex-wrap;
   }
   .filter-bar input[type='search'] {
-    @apply h-9 px-3 text-sm border border-slate-200 rounded-md bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500;
+    @apply h-9 px-3 text-sm border border-border rounded-md bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-blue-500;
   }
   .filter-bar select {
-    @apply h-9 px-3 text-sm border border-slate-200 rounded-md bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500;
+    @apply h-9 px-3 text-sm border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500;
   }
 
   /* ─── Action Menu ────────────────────────────────── */
@@ -202,13 +202,13 @@ body {
     @apply inline-flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer;
   }
   .action-menu__content {
-    @apply min-w-40 bg-white border border-slate-200 rounded-md shadow-sm py-1 z-50;
+    @apply min-w-40 bg-popover border border-border rounded-md shadow-md py-1 z-50;
   }
   .action-menu__item {
-    @apply flex w-full items-center px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer outline-none;
+    @apply flex w-full items-center px-3 py-1.5 text-sm text-popover-foreground hover:bg-muted cursor-pointer outline-none;
   }
   .action-menu__item--destructive {
-    @apply text-red-600 hover:bg-red-50;
+    @apply text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20;
   }
 
   /* ─── Dialog / Modal ─────────────────────────────── */
@@ -216,22 +216,22 @@ body {
     @apply fixed inset-0 bg-slate-900/40 z-40;
   }
   .dialog-content {
-    @apply fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-lg border border-slate-200 shadow-sm p-6 z-50 max-h-[90vh] overflow-y-auto;
+    @apply fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-card rounded-lg border border-border shadow-md p-6 z-50 max-h-[90vh] overflow-y-auto;
   }
   .form-modal__header {
-    @apply text-base font-semibold text-slate-800 mb-4;
+    @apply text-base font-semibold text-foreground mb-4;
   }
   .form-modal__body {
     @apply flex flex-col gap-4;
   }
   .form-modal__footer {
-    @apply flex justify-end gap-2 mt-6 pt-4 border-t border-slate-200;
+    @apply flex justify-end gap-2 mt-6 pt-4 border-t border-border;
   }
   .btn-primary {
     @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 cursor-pointer;
   }
   .btn-secondary {
-    @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-md hover:bg-slate-50 transition-colors cursor-pointer;
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-card border border-border text-foreground text-sm font-medium rounded-md hover:bg-muted transition-colors cursor-pointer;
   }
   .btn-danger {
     @apply inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors cursor-pointer;
@@ -242,12 +242,12 @@ body {
     @apply flex flex-col gap-4;
   }
   .entity-form label {
-    @apply block text-xs font-medium text-slate-600 mb-1;
+    @apply block text-xs font-medium text-muted-foreground mb-1;
   }
   .entity-form input,
   .entity-form select,
   .entity-form textarea {
-    @apply w-full h-9 px-3 text-sm border border-slate-200 rounded-md bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500;
+    @apply w-full h-9 px-3 text-sm border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500;
   }
   .entity-form textarea {
     @apply h-auto py-2;
@@ -261,10 +261,10 @@ body {
 
   /* ─── Confirm Dialog ─────────────────────────────── */
   .confirm-dialog__title {
-    @apply text-base font-semibold text-slate-800;
+    @apply text-base font-semibold text-foreground;
   }
   .confirm-dialog__desc {
-    @apply text-sm text-slate-500 mt-1;
+    @apply text-sm text-muted-foreground mt-1;
   }
 
   /* ─── Trip Status Stepper ────────────────────────── */
@@ -281,7 +281,7 @@ body {
     @apply text-blue-700 font-semibold;
   }
   .status-stepper__divider {
-    @apply w-8 h-px bg-slate-200 mx-1;
+    @apply w-8 h-px bg-border mx-1;
   }
 
   /* ─── Empty State ────────────────────────────────── */
@@ -300,10 +300,10 @@ body {
     @apply flex flex-col gap-0.5;
   }
   .detail-panel__field label {
-    @apply text-xs text-slate-400 font-medium uppercase tracking-wide;
+    @apply text-xs text-muted-foreground font-medium uppercase tracking-wide;
   }
   .detail-panel__field span {
-    @apply text-sm text-slate-800 font-medium;
+    @apply text-sm text-foreground font-medium;
   }
 
   /* ─── Fleet Donut ────────────────────────────────── */
@@ -313,15 +313,15 @@ body {
 
   /* ─── Export Button ──────────────────────────────── */
   .export-btn {
-    @apply inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 transition-colors font-medium cursor-pointer;
+    @apply inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-border rounded-md bg-card text-foreground hover:bg-muted transition-colors font-medium cursor-pointer;
   }
 
   /* ─── Auth ───────────────────────────────────────── */
   .auth-shell {
-    @apply min-h-screen flex items-center justify-center bg-slate-50 p-4;
+    @apply min-h-screen flex items-center justify-center bg-background p-4;
   }
   .auth-card {
-    @apply w-full max-w-sm bg-white border border-slate-200 rounded-lg p-8 flex flex-col gap-5;
+    @apply w-full max-w-sm bg-card border border-border rounded-lg p-8 flex flex-col gap-5;
   }
 }
 

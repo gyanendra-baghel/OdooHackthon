@@ -15,7 +15,7 @@ export default function Home() {
 
   return (
     <div className="auth-shell">
-      <p className="text-slate-400 text-sm">Loading TransitOps…</p>
+      <p className="text-slate-400 dark:text-slate-500 text-sm">Loading TransitOps…</p>
     </div>
   );
 }

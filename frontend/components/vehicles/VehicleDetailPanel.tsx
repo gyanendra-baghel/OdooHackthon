@@ -61,20 +61,20 @@ export default function VehicleDetailPanel({
                 </div>
 
                 <div>
-                  <label className="text-xs text-slate-400 font-medium uppercase tracking-wide">Recent Trips</label>
+                  <label className="text-xs text-slate-400 dark:text-slate-500 font-medium uppercase tracking-wide">Recent Trips</label>
                   {vehicle.trips && vehicle.trips.length > 0 ? (
                     <ul className="mt-1 flex flex-col gap-1">
                       {vehicle.trips.map((t) => (
-                        <li key={t.id} className="text-sm text-slate-700 flex justify-between">
+                        <li key={t.id} className="text-sm text-slate-700 dark:text-slate-300 flex justify-between">
                           <span>
                             {t.source} → {t.destination}
                           </span>
-                          <span className="text-slate-400">{fmtDate(t.createdAt)}</span>
+                          <span className="text-slate-400 dark:text-slate-500">{fmtDate(t.createdAt)}</span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-400 mt-1">No trips.</p>
+                    <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">No trips.</p>
                   )}
                 </div>
               </div>

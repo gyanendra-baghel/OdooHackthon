@@ -86,7 +86,7 @@ export default function DataTable<T>({ columns, data, isLoading, emptyMessage = 
                   {row.getVisibleCells().map((cell) => {
                     const numeric = (cell.column.columnDef.meta as ColumnMeta | undefined)?.numeric;
                     return (
-                      <TableCell key={cell.id} className={cn('px-4 py-3 text-slate-700', numeric && 'text-right tabular-nums')}>
+                      <TableCell key={cell.id} className={cn('px-4 py-3 text-slate-700 dark:text-slate-300', numeric && 'text-right tabular-nums')}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     );

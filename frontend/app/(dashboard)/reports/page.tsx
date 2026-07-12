@@ -23,7 +23,7 @@ export default function ReportsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const skeleton = <div className="h-64 animate-pulse bg-slate-100 rounded" />;
+  const skeleton = <div className="h-64 animate-pulse bg-muted rounded" />;
 
   return (
     <div>

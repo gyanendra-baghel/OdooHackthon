@@ -80,7 +80,7 @@ export default function DashboardPage() {
           {data ? (
             <FleetStatusDonut data={data.fleetStatus} />
           ) : (
-            <div className="h-60 animate-pulse bg-slate-100 rounded" />
+            <div className="h-60 animate-pulse bg-muted rounded" />
           )}
         </SectionCard>
         <SectionCard title="Recent Trips" className="lg:col-span-2">

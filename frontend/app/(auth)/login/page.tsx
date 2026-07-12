@@ -39,8 +39,8 @@ export default function LoginPage() {
     <div className="auth-shell">
       <form className="auth-card" onSubmit={handleSubmit}>
         <div>
-          <h1 className="text-lg font-bold text-slate-800">TransitOps</h1>
-          <p className="text-sm text-slate-500">Sign in to your operations console.</p>
+          <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100">TransitOps</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Sign in to your operations console.</p>
         </div>
 
         <div className="entity-form">
@@ -60,8 +60,8 @@ export default function LoginPage() {
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>
 
-        <div className="border-t border-slate-200 pt-4">
-          <p className="text-xs text-slate-400 mb-2">Demo accounts (password: {DEMO_PASSWORD})</p>
+        <div className="border-t border-border pt-4">
+          <p className="text-xs text-slate-400 dark:text-slate-500 mb-2">Demo accounts (password: {DEMO_PASSWORD})</p>
           <div className="grid grid-cols-2 gap-2">
             {DEMO.map((d) => (
               <Button

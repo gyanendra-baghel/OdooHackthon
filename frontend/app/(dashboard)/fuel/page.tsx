@@ -66,21 +66,25 @@ export default function FuelPage() {
       {error && <p className="entity-form__error mb-4">{error}</p>}
 
       <div className="flex flex-col gap-6">
-        <SectionCard title="Fuel Logs">
-          <div className="flex justify-end mb-3">
-            <Button onClick={() => setFuelOpen(true)}>
+        <SectionCard
+          title="Fuel Logs"
+          action={
+            <Button size="sm" onClick={() => setFuelOpen(true)}>
               + Add Fuel Log
             </Button>
-          </div>
+          }
+        >
           <FuelLogTable data={fuel} isLoading={loading} />
         </SectionCard>
 
-        <SectionCard title="Expenses">
-          <div className="flex justify-end mb-3">
-            <Button onClick={() => setExpenseOpen(true)}>
+        <SectionCard
+          title="Expenses"
+          action={
+            <Button size="sm" onClick={() => setExpenseOpen(true)}>
               + Add Expense
             </Button>
-          </div>
+          }
+        >
           <ExpenseTable data={expenses} isLoading={loading} />
         </SectionCard>
       </div>

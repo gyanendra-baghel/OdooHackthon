@@ -14,8 +14,8 @@ export default function KPICard({ label, value, delta, deltaDirection, sparkline
   return (
     <Card className="rounded-lg">
       <CardContent className="flex flex-col gap-1 px-5 py-4">
-        <span className="text-sm text-slate-500">{label}</span>
-        <span className="text-3xl font-bold leading-none text-slate-800">{value}</span>
+        <span className="text-sm text-slate-500 dark:text-slate-400">{label}</span>
+        <span className="text-3xl font-bold leading-none text-slate-800 dark:text-slate-100">{value}</span>
         {delta && (
           <span className={`kpi-card__delta kpi-card__delta--${deltaDirection ?? 'up'}`}>
             {deltaDirection === 'down' ? '▼' : '▲'} {delta}

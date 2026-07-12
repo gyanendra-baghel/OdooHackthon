@@ -37,7 +37,7 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
           size="icon"
           onClick={onTogglePin}
           title={pinned ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="h-8 w-8 text-slate-500 hover:text-slate-800 shrink-0 cursor-pointer"
+          className="h-8 w-8 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 shrink-0 cursor-pointer"
         >
           <Menu size={18} />
         </Button>
@@ -47,14 +47,14 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
           <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-600 text-white shrink-0">
             <Truck size={16} />
           </div>
-          <span className="font-bold text-slate-800 tracking-tight hidden sm:inline-block text-sm">
+          <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight hidden sm:inline-block text-sm">
             TransitOps
           </span>
         </div>
 
         {/* Separator and Title */}
-        <span className="text-slate-300 hidden sm:inline text-xs font-light">|</span>
-        <span className="text-sm font-medium text-slate-700">{title}</span>
+        <span className="text-slate-300 dark:text-slate-700 hidden sm:inline text-xs font-light">|</span>
+        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{title}</span>
       </div>
 
       {role && <span className="status-badge status-badge--blue text-xs font-semibold">{ROLE_LABEL[role]}</span>}

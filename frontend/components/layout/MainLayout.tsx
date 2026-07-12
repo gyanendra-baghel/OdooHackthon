@@ -27,7 +27,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
     });
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       <TopBar pinned={pinned} onTogglePin={togglePin} />
       <div className="flex flex-1 pt-12">
         <Sidebar
