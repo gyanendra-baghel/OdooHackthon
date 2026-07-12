@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/auth-client';
 import { ROLE_LABEL } from '@/lib/utils';
 import type { Role } from '@/lib/types';
-import { Truck, Menu } from 'lucide-react';
+import { Menu, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const TITLES: Record<string, string> = {
@@ -44,9 +44,11 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
 
         {/* Logo Section */}
         <div className="flex items-center gap-2 mr-2">
-          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-600 text-white shrink-0">
-            <Truck size={16} />
-          </div>
+          <img 
+            src="/logo.png" 
+            alt="TransitOps Logo" 
+            className="w-8 h-8 object-contain dark:invert shrink-0" 
+          />
           <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight hidden sm:inline-block text-sm">
             TransitOps
           </span>
@@ -57,7 +59,14 @@ export default function TopBar({ pinned, onTogglePin }: TopBarProps) {
         <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{title}</span>
       </div>
 
-      {role && <span className="status-badge status-badge--blue text-xs font-semibold">{ROLE_LABEL[role]}</span>}
+      {role && (
+        <div 
+          className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer mr-2"
+          title={ROLE_LABEL[role]}
+        >
+          <User size={16} />
+        </div>
+      )}
     </header>
   );
 }

@@ -14,9 +14,10 @@ interface Props {
   canManage: boolean;
   onEdit: (d: Driver) => void;
   onSetStatus: (d: Driver, status: string) => void;
+  onPrint?: (d: Driver) => void;
 }
 
-export default function DriverTable({ data, isLoading, canManage, onEdit, onSetStatus }: Props) {
+export default function DriverTable({ data, isLoading, canManage, onEdit, onSetStatus, onPrint }: Props) {
   const columns: ColumnDef<Driver, any>[] = [
     { header: 'Name', accessorKey: 'name' },
     { header: 'License No.', accessorKey: 'licenseNumber' },
@@ -42,15 +43,23 @@ export default function DriverTable({ data, isLoading, canManage, onEdit, onSetS
       id: 'actions',
       cell: ({ row }) => {
         const d = row.original;
-        if (!canManage) return null;
-        const actions: any[] = [{ label: 'Edit', onClick: () => onEdit(d) }];
-        if (d.status !== 'SUSPENDED')
-          actions.push({ label: 'Suspend', onClick: () => onSetStatus(d, 'SUSPENDED'), variant: 'destructive' });
-        if (d.status === 'SUSPENDED' || d.status === 'OFF_DUTY')
-          actions.push({ label: 'Mark Available', onClick: () => onSetStatus(d, 'AVAILABLE') });
-        if (d.status === 'AVAILABLE')
-          actions.push({ label: 'Mark Off Duty', onClick: () => onSetStatus(d, 'OFF_DUTY') });
-        return <ActionMenu actions={actions} />;
+        const actions: any[] = [];
+        
+        if (onPrint) {
+          actions.push({ label: 'Export Profile (PDF)', onClick: () => onPrint(d) });
+        }
+        
+        if (canManage) {
+          actions.push({ label: 'Edit', onClick: () => onEdit(d) });
+          if (d.status !== 'SUSPENDED')
+            actions.push({ label: 'Suspend', onClick: () => onSetStatus(d, 'SUSPENDED'), variant: 'destructive' });
+          if (d.status === 'SUSPENDED' || d.status === 'OFF_DUTY')
+            actions.push({ label: 'Mark Available', onClick: () => onSetStatus(d, 'AVAILABLE') });
+          if (d.status === 'AVAILABLE')
+            actions.push({ label: 'Mark Off Duty', onClick: () => onSetStatus(d, 'OFF_DUTY') });
+        }
+        
+        return actions.length > 0 ? <ActionMenu actions={actions} /> : null;
       },
     },
   ];

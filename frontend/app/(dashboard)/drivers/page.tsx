@@ -10,6 +10,7 @@ import FormModal from '@/components/shared/FormModal';
 import DriverTable from '@/components/drivers/DriverTable';
 import DriverForm from '@/components/drivers/DriverForm';
 import { Button } from '@/components/ui/button';
+import { DriverProfilePrint } from '@/components/shared/PrintTemplates';
 
 export default function DriversPage() {
   const { data: session } = useSession();
@@ -23,6 +24,17 @@ export default function DriversPage() {
   const [status, setStatus] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Driver | undefined>();
+  const [printingDriver, setPrintingDriver] = useState<Driver | null>(null);
+
+  useEffect(() => {
+    if (printingDriver) {
+      const timer = setTimeout(() => {
+        window.print();
+        setPrintingDriver(null);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [printingDriver]);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -98,6 +110,7 @@ export default function DriversPage() {
         canManage={canManage}
         onEdit={(d) => { setEditing(d); setModalOpen(true); }}
         onSetStatus={setStatusFor}
+        onPrint={setPrintingDriver}
       />
 
       <FormModal
@@ -107,6 +120,8 @@ export default function DriversPage() {
       >
         <DriverForm initial={editing} onSubmit={submit} onCancel={() => { setModalOpen(false); setEditing(undefined); }} />
       </FormModal>
+
+      {printingDriver && <DriverProfilePrint driver={printingDriver} />}
     </div>
   );
 }

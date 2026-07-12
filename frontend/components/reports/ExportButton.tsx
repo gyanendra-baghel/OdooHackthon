@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 export default function ExportButton() {
   const [loading, setLoading] = useState(false);
 
-  const handleExport = async () => {
+  const handleExportCsv = async () => {
     setLoading(true);
     try {
       const res = await api.get('/reports/export/csv', { responseType: 'blob' });
@@ -25,9 +25,18 @@ export default function ExportButton() {
     }
   };
 
+  const handleExportPdf = () => {
+    window.print();
+  };
+
   return (
-    <Button variant="outline" onClick={handleExport} disabled={loading}>
-      <Download size={14} /> {loading ? 'Exporting…' : 'Export CSV'}
-    </Button>
+    <div className="flex gap-2">
+      <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={loading} className="no-print h-8 text-xs shrink-0 cursor-pointer">
+        <Download size={14} className="mr-1.5" /> {loading ? 'Exporting…' : 'Export CSV'}
+      </Button>
+      <Button variant="outline" size="sm" onClick={handleExportPdf} className="no-print h-8 text-xs shrink-0 cursor-pointer">
+        <Download size={14} className="mr-1.5" /> Export PDF Report
+      </Button>
+    </div>
   );
 }
