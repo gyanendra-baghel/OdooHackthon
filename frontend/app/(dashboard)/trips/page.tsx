@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
-import type { Trip } from '@/lib/types';
+import type { PaginatedResponse, PaginationMeta, Trip } from '@/lib/types';
 import type { TripInput } from '@/lib/validations/trip';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -24,6 +24,9 @@ export default function TripsPage() {
   const canManage = canUpdate;
 
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -44,29 +47,27 @@ export default function TripsPage() {
     }
   }, [printingTrip]);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    api
-      .get<Trip[]>('/trips')
-      .then((r) => setTrips(r.data))
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
+    try {
+      const r = await api.get<PaginatedResponse<Trip>>('/trips', { params: { page, pageSize, status: status || undefined } });
+      setTrips(r.data.data);
+      setPagination(r.data.pagination);
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [page, pageSize, status]);
 
   useEffect(() => {
-    api
-      .get<Trip[]>('/trips')
-      .then((r) => setTrips(r.data))
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const filtered = useMemo(() => trips.filter((t) => !status || t.status === status), [trips, status]);
+    queueMicrotask(() => { void load(); });
+  }, [load]);
 
   const act = async (fn: () => Promise<unknown>) => {
     try {
       await fn();
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -76,7 +77,7 @@ export default function TripsPage() {
     try {
       await api.post('/trips', data);
       setCreateOpen(false);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -100,7 +101,7 @@ export default function TripsPage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <FilterBar
           values={{ status }}
-          onChange={(_k, v) => setStatus(v)}
+          onChange={(_k, v) => { setStatus(v); setPage(1); }}
           filters={[
             {
               key: 'status',
@@ -113,9 +114,12 @@ export default function TripsPage() {
       </div>
 
       <TripTable
-        data={filtered}
+        data={trips}
         isLoading={loading}
         canManage={canManage}
+        pagination={pagination}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => { setPageSize(next); setPage(1); }}
         onDispatch={setDispatching}
         onComplete={setCompleting}
         onCancel={setCancelling}
@@ -149,40 +153,26 @@ export default function TripsPage() {
       />
 
       <FormModal title="Complete Trip" isOpen={!!completing} onClose={() => setCompleting(null)}>
-        <div className="entity-form">
-          <div>
-            <Label>Final Odometer (km)</Label>
-            <Input
-              type="number"
-              value={completeForm.finalOdometer}
-              onChange={(e) => setCompleteForm((f) => ({ ...f, finalOdometer: e.target.value }))}
-            />
-          </div>
-          <div>
-            <Label>Fuel Consumed (L)</Label>
-            <Input
-              type="number"
-              value={completeForm.fuelConsumed}
-              onChange={(e) => setCompleteForm((f) => ({ ...f, fuelConsumed: e.target.value }))}
-            />
-          </div>
-          <div>
-            <Label>Revenue (₹)</Label>
-            <Input
-              type="number"
-              value={completeForm.revenue}
-              onChange={(e) => setCompleteForm((f) => ({ ...f, revenue: e.target.value }))}
-            />
+        <form className="entity-form" onSubmit={(e) => { e.preventDefault(); void doComplete(); }}>
+          <div className="form-grid">
+            <div>
+              <Label>Final Odometer</Label>
+              <Input type="number" value={completeForm.finalOdometer} onChange={(e) => setCompleteForm((f) => ({ ...f, finalOdometer: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Fuel Consumed (L)</Label>
+              <Input type="number" value={completeForm.fuelConsumed} onChange={(e) => setCompleteForm((f) => ({ ...f, fuelConsumed: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Revenue</Label>
+              <Input type="number" value={completeForm.revenue} onChange={(e) => setCompleteForm((f) => ({ ...f, revenue: e.target.value }))} />
+            </div>
           </div>
           <div className="form-modal__footer">
-            <Button variant="outline" onClick={() => setCompleting(null)}>
-              Cancel
-            </Button>
-            <Button onClick={doComplete}>
-              Complete trip
-            </Button>
+            <Button type="button" variant="outline" onClick={() => setCompleting(null)}>Cancel</Button>
+            <Button type="submit">Complete</Button>
           </div>
-        </div>
+        </form>
       </FormModal>
 
       {printingTrip && <TripManifestPrint trip={printingTrip} />}

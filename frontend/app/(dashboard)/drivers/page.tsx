@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
-import type { Driver } from '@/lib/types';
+import type { Driver, PaginatedResponse, PaginationMeta } from '@/lib/types';
 import type { DriverInput } from '@/lib/validations/driver';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -20,6 +20,9 @@ export default function DriversPage() {
   const canManage = canUpdate;
 
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -38,25 +41,26 @@ export default function DriversPage() {
     }
   }, [printingDriver]);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    api
-      .get<Driver[]>('/drivers')
-      .then((r) => setDrivers(r.data))
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
+    try {
+      const r = await api.get<PaginatedResponse<Driver>>('/drivers', { params: { page, pageSize, status: status || undefined } });
+      setDrivers(r.data.data);
+      setPagination(r.data.pagination);
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [page, pageSize, status]);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    queueMicrotask(() => { void load(); });
+  }, [load]);
 
   const filtered = useMemo(
-    () =>
-      drivers.filter(
-        (d) =>
-          (!status || d.status === status) &&
-          (!search || `${d.name} ${d.licenseNumber}`.toLowerCase().includes(search.toLowerCase()))
-      ),
-    [drivers, search, status]
+    () => drivers.filter((d) => !search || `${d.name} ${d.licenseNumber}`.toLowerCase().includes(search.toLowerCase())),
+    [drivers, search]
   );
 
   const submit = async (data: DriverInput) => {
@@ -65,7 +69,7 @@ export default function DriversPage() {
       else await api.post('/drivers', data);
       setModalOpen(false);
       setEditing(undefined);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -74,7 +78,7 @@ export default function DriversPage() {
   const setStatusFor = async (d: Driver, newStatus: string) => {
     try {
       await api.put(`/drivers/${d.id}`, { status: newStatus });
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -90,7 +94,7 @@ export default function DriversPage() {
           onSearch={setSearch}
           searchPlaceholder="Search drivers..."
           values={{ status }}
-          onChange={(_k, v) => setStatus(v)}
+          onChange={(_k, v) => { setStatus(v); setPage(1); }}
           filters={[
             {
               key: 'status',
@@ -110,6 +114,9 @@ export default function DriversPage() {
         data={filtered}
         isLoading={loading}
         canManage={canManage}
+        pagination={pagination}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => { setPageSize(next); setPage(1); }}
         onEdit={(d) => { setEditing(d); setModalOpen(true); }}
         onSetStatus={setStatusFor}
         onPrint={setPrintingDriver}

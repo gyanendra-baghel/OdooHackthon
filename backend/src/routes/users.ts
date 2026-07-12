@@ -3,6 +3,7 @@ import { requireAuth, requirePermission } from '../middleware/rbac';
 import { prisma } from '../lib/prisma';
 import { auth } from '../auth';
 import { asyncHandler, ApiError, str } from '../lib/http';
+import { getPagination, paginated } from '../lib/pagination';
 
 const router = Router();
 
@@ -17,12 +18,19 @@ function companyId(req: any) {
 }
 
 router.get('/', requirePermission('USERS', 'VIEW'), asyncHandler(async (req, res) => {
-  const users = await prisma.user.findMany({
-    where: { companyId: companyId(req) },
-    select: { id: true, name: true, email: true, platformRole: true, companyId: true, roleId: true, role: { select: { name: true } }, createdAt: true },
-    orderBy: { createdAt: 'desc' },
-  });
-  res.json(users);
+  const pagination = getPagination(req);
+  const { roleId, platformRole } = req.query;
+  const where = {
+    companyId: companyId(req),
+    ...(roleId ? { roleId: str(roleId) } : {}),
+    ...(platformRole ? { platformRole: str(platformRole) === 'ADMIN' ? 'ADMIN' as const : 'USER' as const } : {}),
+  };
+  const select = { id: true, name: true, email: true, platformRole: true, companyId: true, roleId: true, role: { select: { name: true } }, createdAt: true };
+  const [users, total] = await prisma.$transaction([
+    prisma.user.findMany({ where, select, orderBy: { createdAt: 'desc' }, skip: pagination.skip, take: pagination.take }),
+    prisma.user.count({ where }),
+  ]);
+  res.json(paginated(users, total, pagination));
 }));
 
 router.post('/', requirePermission('USERS', 'CREATE'), asyncHandler(async (req, res) => {

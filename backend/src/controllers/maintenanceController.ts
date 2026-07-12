@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
+import { getPagination, paginated } from '../lib/pagination';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -10,16 +11,17 @@ function companyId(req: Request) {
 
 export const listMaintenance = asyncHandler(async (req: Request, res: Response) => {
   const { status, vehicleId } = req.query;
-  const logs = await prisma.maintenanceLog.findMany({
-    where: {
-      companyId: companyId(req),
-      ...(status ? { status: str(status) as any } : {}),
-      ...(vehicleId ? { vehicleId: str(vehicleId) } : {}),
-    },
-    include: { vehicle: true },
-    orderBy: { createdAt: 'desc' },
-  });
-  res.json(logs);
+  const pagination = getPagination(req);
+  const where = {
+    companyId: companyId(req),
+    ...(status ? { status: str(status) as any } : {}),
+    ...(vehicleId ? { vehicleId: str(vehicleId) } : {}),
+  };
+  const [logs, total] = await prisma.$transaction([
+    prisma.maintenanceLog.findMany({ where, include: { vehicle: true }, orderBy: { createdAt: 'desc' }, skip: pagination.skip, take: pagination.take }),
+    prisma.maintenanceLog.count({ where }),
+  ]);
+  res.json(paginated(logs, total, pagination));
 });
 
 export const createMaintenance = asyncHandler(async (req: Request, res: Response) => {

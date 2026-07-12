@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, apiError } from '@/lib/api';
-import type { Expense, FuelLog } from '@/lib/types';
+import type { Expense, FuelLog, PaginatedResponse, PaginationMeta } from '@/lib/types';
 import type { FuelInput, ExpenseInput } from '@/lib/validations/fuel';
 import SectionCard from '@/components/shared/SectionCard';
 import FormModal from '@/components/shared/FormModal';
@@ -15,7 +15,13 @@ import { inr } from '@/lib/utils';
 
 export default function FuelPage() {
   const [fuel, setFuel] = useState<FuelLog[]>([]);
+  const [fuelPagination, setFuelPagination] = useState<PaginationMeta>();
+  const [fuelPage, setFuelPage] = useState(1);
+  const [fuelPageSize, setFuelPageSize] = useState(10);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [expensePagination, setExpensePagination] = useState<PaginationMeta>();
+  const [expensePage, setExpensePage] = useState(1);
+  const [expensePageSize, setExpensePageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [fuelOpen, setFuelOpen] = useState(false);
@@ -25,32 +31,33 @@ export default function FuelPage() {
   const totalExpenseCost = expenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
   const grandTotalCost = totalFuelCost + totalExpenseCost;
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    Promise.all([api.get<FuelLog[]>('/fuel'), api.get<Expense[]>('/expenses')])
-      .then(([f, e]) => {
-        setFuel(f.data);
-        setExpenses(e.data);
-      })
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
+    try {
+      const [f, e] = await Promise.all([
+        api.get<PaginatedResponse<FuelLog>>('/fuel', { params: { page: fuelPage, pageSize: fuelPageSize } }),
+        api.get<PaginatedResponse<Expense>>('/expenses', { params: { page: expensePage, pageSize: expensePageSize } }),
+      ]);
+      setFuel(f.data.data);
+      setFuelPagination(f.data.pagination);
+      setExpenses(e.data.data);
+      setExpensePagination(e.data.pagination);
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [expensePage, expensePageSize, fuelPage, fuelPageSize]);
 
   useEffect(() => {
-    Promise.all([api.get<FuelLog[]>('/fuel'), api.get<Expense[]>('/expenses')])
-      .then(([f, e]) => {
-        setFuel(f.data);
-        setExpenses(e.data);
-      })
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
+    queueMicrotask(() => { void load(); });
+  }, [load]);
 
   const addFuel = async (data: FuelInput) => {
     try {
       await api.post('/fuel', data);
       setFuelOpen(false);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -60,7 +67,7 @@ export default function FuelPage() {
     try {
       await api.post('/expenses', data);
       setExpenseOpen(false);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -79,10 +86,16 @@ export default function FuelPage() {
             </Button>
           }
         >
-          <FuelLogTable data={fuel} isLoading={loading} />
+          <FuelLogTable
+            data={fuel}
+            isLoading={loading}
+            pagination={fuelPagination}
+            onPageChange={setFuelPage}
+            onPageSizeChange={(next) => { setFuelPageSize(next); setFuelPage(1); }}
+          />
           <div className="mt-4 flex justify-end border-t border-border pt-3">
             <div className="text-sm font-medium text-muted-foreground">
-              Total Fuel Cost:{' '}
+              Page Fuel Cost:{' '}
               <span className="font-bold text-foreground ml-1">{inr(totalFuelCost)}</span>
             </div>
           </div>
@@ -96,10 +109,16 @@ export default function FuelPage() {
             </Button>
           }
         >
-          <ExpenseTable data={expenses} isLoading={loading} />
+          <ExpenseTable
+            data={expenses}
+            isLoading={loading}
+            pagination={expensePagination}
+            onPageChange={setExpensePage}
+            onPageSizeChange={(next) => { setExpensePageSize(next); setExpensePage(1); }}
+          />
           <div className="mt-4 flex justify-end border-t border-border pt-3">
             <div className="text-sm font-medium text-muted-foreground">
-              Total Expense Cost:{' '}
+              Page Expense Cost:{' '}
               <span className="font-bold text-foreground ml-1">{inr(totalExpenseCost)}</span>
             </div>
           </div>
@@ -107,7 +126,7 @@ export default function FuelPage() {
 
         <div className="flex justify-end rounded-lg border border-border bg-card p-4 shadow-sm">
           <div className="text-base font-medium text-muted-foreground">
-            Total Combined Cost:{' '}
+            Page Combined Cost:{' '}
             <span className="font-bold text-foreground ml-2 text-lg">{inr(grandTotalCost)}</span>
           </div>
         </div>

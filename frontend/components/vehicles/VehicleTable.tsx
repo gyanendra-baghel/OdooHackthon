@@ -5,7 +5,7 @@ import DataTable from '@/components/shared/DataTable';
 import StatusBadge from '@/components/shared/StatusBadge';
 import ActionMenu from '@/components/shared/ActionMenu';
 import { num } from '@/lib/utils';
-import type { Vehicle } from '@/lib/types';
+import type { PaginationMeta, Vehicle } from '@/lib/types';
 
 interface Props {
   data: Vehicle[];
@@ -14,9 +14,12 @@ interface Props {
   onEdit: (v: Vehicle) => void;
   onRetire: (v: Vehicle) => void;
   onView: (v: Vehicle) => void;
+  pagination?: PaginationMeta;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
-export default function VehicleTable({ data, isLoading, canManage, onEdit, onRetire, onView }: Props) {
+export default function VehicleTable({ data, isLoading, canManage, onEdit, onRetire, onView, pagination, onPageChange, onPageSizeChange }: Props) {
   const columns: ColumnDef<Vehicle, any>[] = [
     { header: 'Reg Number', accessorKey: 'registrationNumber' },
     { header: 'Name', accessorKey: 'name' },
@@ -54,5 +57,5 @@ export default function VehicleTable({ data, isLoading, canManage, onEdit, onRet
     },
   ];
 
-  return <DataTable columns={columns} data={data} isLoading={isLoading} emptyMessage="No vehicles found." />;
+  return <DataTable columns={columns} data={data} isLoading={isLoading} emptyMessage="No vehicles found." pagination={pagination} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />;
 }

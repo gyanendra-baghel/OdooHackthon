@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
+import { getPagination, paginated } from '../lib/pagination';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -10,11 +11,13 @@ function companyId(req: Request) {
 
 export const listDrivers = asyncHandler(async (req: Request, res: Response) => {
   const { status } = req.query;
-  const drivers = await prisma.driver.findMany({
-    where: { companyId: companyId(req), ...(status ? { status: str(status) as any } : {}) },
-    orderBy: { createdAt: 'desc' },
-  });
-  res.json(drivers);
+  const pagination = getPagination(req);
+  const where = { companyId: companyId(req), ...(status ? { status: str(status) as any } : {}) };
+  const [drivers, total] = await prisma.$transaction([
+    prisma.driver.findMany({ where, orderBy: { createdAt: 'desc' }, skip: pagination.skip, take: pagination.take }),
+    prisma.driver.count({ where }),
+  ]);
+  res.json(paginated(drivers, total, pagination));
 });
 
 export const listAvailableDrivers = asyncHandler(async (req: Request, res: Response) => {

@@ -37,7 +37,7 @@ export default function FuelLogForm({
   });
 
   useEffect(() => {
-    api.get<Vehicle[]>('/vehicles').then((r) => setVehicles(r.data)).catch((e) => setErr(apiError(e)));
+    api.get<Vehicle[]>('/vehicles/lookup').then((r) => setVehicles(r.data)).catch((e) => setErr(apiError(e)));
   }, []);
 
   return (

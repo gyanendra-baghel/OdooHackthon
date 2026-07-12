@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
-import type { Vehicle } from '@/lib/types';
+import type { PaginatedResponse, PaginationMeta, Vehicle } from '@/lib/types';
 import type { VehicleInput } from '@/lib/validations/vehicle';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -22,6 +22,9 @@ export default function VehiclesPage() {
   const canManage = canUpdate || canDelete;
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -31,26 +34,30 @@ export default function VehiclesPage() {
   const [retiring, setRetiring] = useState<Vehicle | null>(null);
   const [detail, setDetail] = useState<any>(null);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    api
-      .get<Vehicle[]>('/vehicles')
-      .then((r) => setVehicles(r.data))
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
+    try {
+      const r = await api.get<PaginatedResponse<Vehicle>>('/vehicles', { params: { page, pageSize, status: status || undefined } });
+      setVehicles(r.data.data);
+      setPagination(r.data.pagination);
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [page, pageSize, status]);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    queueMicrotask(() => { void load(); });
+  }, [load]);
 
   const filtered = useMemo(
     () =>
       vehicles.filter(
         (v) =>
-          (!status || v.status === status) &&
-          (!search ||
-            `${v.name} ${v.registrationNumber} ${v.type}`.toLowerCase().includes(search.toLowerCase()))
+          !search || `${v.name} ${v.registrationNumber} ${v.type}`.toLowerCase().includes(search.toLowerCase())
       ),
-    [vehicles, search, status]
+    [vehicles, search]
   );
 
   const submit = async (data: VehicleInput) => {
@@ -59,7 +66,7 @@ export default function VehiclesPage() {
       else await api.post('/vehicles', data);
       setModalOpen(false);
       setEditing(undefined);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -70,7 +77,8 @@ export default function VehiclesPage() {
     try {
       await api.delete(`/vehicles/${retiring.id}`);
       setRetiring(null);
-      load();
+      if (vehicles.length <= 1 && page > 1) setPage(page - 1);
+      else await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -96,7 +104,7 @@ export default function VehiclesPage() {
           onSearch={setSearch}
           searchPlaceholder="Search vehicles..."
           values={{ status }}
-          onChange={(_k, v) => setStatus(v)}
+          onChange={(_k, v) => { setStatus(v); setPage(1); }}
           filters={[
             {
               key: 'status',
@@ -116,6 +124,9 @@ export default function VehiclesPage() {
         data={filtered}
         isLoading={loading}
         canManage={canManage}
+        pagination={pagination}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => { setPageSize(next); setPage(1); }}
         onEdit={(v) => { setEditing(v); setModalOpen(true); }}
         onRetire={setRetiring}
         onView={view}

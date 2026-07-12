@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, apiError } from '@/lib/api';
 import { can } from '@/lib/permissions';
 import { useCurrentUser } from '@/lib/use-current-user';
-import type { MaintenanceLog } from '@/lib/types';
+import type { MaintenanceLog, PaginatedResponse, PaginationMeta } from '@/lib/types';
 import type { MaintenanceInput } from '@/lib/validations/maintenance';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
@@ -20,30 +20,39 @@ export default function MaintenancePage() {
   const canManage = canUpdate;
 
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [closing, setClosing] = useState<MaintenanceLog | null>(null);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    api
-      .get<MaintenanceLog[]>('/maintenance')
-      .then((r) => setLogs(r.data))
-      .catch((e) => setError(apiError(e)))
-      .finally(() => setLoading(false));
-  }, []);
+    try {
+      const r = await api.get<PaginatedResponse<MaintenanceLog>>('/maintenance', { params: { page, pageSize, status: status || undefined } });
+      setLogs(r.data.data);
+      setPagination(r.data.pagination);
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [page, pageSize, status]);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    queueMicrotask(() => { void load(); });
+  }, [load]);
 
-  const filtered = useMemo(() => logs.filter((m) => !status || m.status === status), [logs, status]);
+  const filtered = useMemo(() => logs, [logs]);
 
   const create = async (data: MaintenanceInput) => {
     try {
       await api.post('/maintenance', data);
       setCreateOpen(false);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -54,7 +63,7 @@ export default function MaintenancePage() {
     try {
       await api.put(`/maintenance/${closing.id}/close`);
       setClosing(null);
-      load();
+      await load();
     } catch (e) {
       setError(apiError(e));
     }
@@ -67,7 +76,7 @@ export default function MaintenancePage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <FilterBar
           values={{ status }}
-          onChange={(_k, v) => setStatus(v)}
+          onChange={(_k, v) => { setStatus(v); setPage(1); }}
           filters={[
             {
               key: 'status',
@@ -79,7 +88,15 @@ export default function MaintenancePage() {
         {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Log</Button>}
       </div>
 
-      <MaintenanceTable data={filtered} isLoading={loading} canManage={canManage} onClose={setClosing} />
+      <MaintenanceTable
+        data={filtered}
+        isLoading={loading}
+        canManage={canManage}
+        pagination={pagination}
+        onPageChange={setPage}
+        onPageSizeChange={(next) => { setPageSize(next); setPage(1); }}
+        onClose={setClosing}
+      />
 
       <FormModal title="New Maintenance Log" isOpen={createOpen} onClose={() => setCreateOpen(false)}>
         <MaintenanceForm onSubmit={create} onCancel={() => setCreateOpen(false)} />
