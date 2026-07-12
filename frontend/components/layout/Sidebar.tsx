@@ -12,6 +12,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  UserCog,
   Settings,
 } from 'lucide-react';
 import NavItem from './NavItem';
@@ -29,6 +30,7 @@ const NAV: Array<{ href: string; label: string; icon: typeof LayoutDashboard; fe
   { href: '/maintenance', label: 'Maintenance', icon: Wrench, feature: 'MAINTENANCE' },
   { href: '/fuel', label: 'Fuel & Expenses', icon: Fuel, feature: 'FUEL' },
   { href: '/reports', label: 'Reports', icon: BarChart3, feature: 'REPORTS' },
+  { href: '/users', label: 'Users', icon: UserCog, feature: 'USERS' },
   { href: '/settings', label: 'Settings', icon: Settings, feature: 'SETTINGS' },
 ];
 
