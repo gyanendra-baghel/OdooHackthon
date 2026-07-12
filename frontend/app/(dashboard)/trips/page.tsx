@@ -9,6 +9,7 @@ import type { TripInput } from '@/lib/validations/trip';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import CsvExportButton from '@/components/shared/CsvExportButton';
 import TripTable from '@/components/trips/TripTable';
 import TripForm from '@/components/trips/TripForm';
 import DispatchConfirmDialog from '@/components/trips/DispatchConfirmDialog';
@@ -110,7 +111,10 @@ export default function TripsPage() {
             },
           ]}
         />
-        {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Trip</Button>}
+        <div className="flex flex-wrap gap-2">
+          <CsvExportButton endpoint="/trips/export/csv" filename="transitops-trips.csv" params={{ status: status || undefined }} />
+          {canCreate && <Button onClick={() => setCreateOpen(true)}>+ New Trip</Button>}
+        </div>
       </div>
 
       <TripTable

@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, ApiError, str } from '../lib/http';
 import { getPagination, paginated } from '../lib/pagination';
+import { sendCsv } from '../lib/csv';
 
 function companyId(req: Request) {
   const id = req.user?.companyId;
@@ -9,25 +11,42 @@ function companyId(req: Request) {
   return id;
 }
 
-export const listVehicles = asyncHandler(async (req: Request, res: Response) => {
-  const { status, type, region } = req.query;
-  const pagination = getPagination(req);
-  const where = {
+function vehicleWhere(req: Request): Prisma.VehicleWhereInput {
+  const { status, type, region, search } = req.query;
+  const term = str(search)?.trim();
+  return {
     companyId: companyId(req),
     ...(status ? { status: str(status) as any } : {}),
     ...(type ? { type: str(type) } : {}),
     ...(region ? { region: str(region) } : {}),
+    ...(term
+      ? {
+          OR: [
+            { registrationNumber: { contains: term, mode: 'insensitive' } },
+            { name: { contains: term, mode: 'insensitive' } },
+            { type: { contains: term, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
   };
+}
+
+export const listVehicles = asyncHandler(async (req: Request, res: Response) => {
+  const pagination = getPagination(req);
+  const where = vehicleWhere(req);
   const [vehicles, total] = await prisma.$transaction([
-    prisma.vehicle.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: pagination.skip,
-      take: pagination.take,
-    }),
+    prisma.vehicle.findMany({ where, orderBy: { createdAt: 'desc' }, skip: pagination.skip, take: pagination.take }),
     prisma.vehicle.count({ where }),
   ]);
   res.json(paginated(vehicles, total, pagination));
+});
+
+export const exportVehiclesCsv = asyncHandler(async (req: Request, res: Response) => {
+  const vehicles = await prisma.vehicle.findMany({ where: vehicleWhere(req), orderBy: { createdAt: 'desc' } });
+  sendCsv(res, 'transitops-vehicles.csv', [
+    ['Registration Number', 'Name', 'Type', 'Capacity', 'Odometer', 'Status', 'Region', 'Acquisition Cost', 'Created At'],
+    ...vehicles.map((v) => [v.registrationNumber, v.name, v.type, v.maxLoadCapacity, v.odometer, v.status, v.region, v.acquisitionCost, v.createdAt]),
+  ]);
 });
 
 export const listVehicleLookup = asyncHandler(async (req: Request, res: Response) => {
