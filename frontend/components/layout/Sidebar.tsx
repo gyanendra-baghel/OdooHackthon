@@ -83,8 +83,9 @@ export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePi
       </nav>
 
       {/* Footer */}
-      <div className="border-t border-slate-200 p-2 flex flex-col gap-2 shrink-0">
-        <div className={`flex items-center gap-1 ${expanded ? 'justify-start' : 'flex-col'}`}>
+
+      <div className="p-2 flex flex-col gap-2 shrink-0">
+        <div className={`flex items-center gap-1 `}>
           {/* Dark mode — disabled for now */}
           <button
             disabled
@@ -92,13 +93,20 @@ export default function Sidebar({ expanded, pinned, onEnter, onLeave, onTogglePi
             className="action-menu__trigger opacity-40 cursor-not-allowed"
           >
             <Moon size={16} />
-          </button>
+          </button>{expanded && <span className="text-xs text-slate-400 ml-1">Dark Mode</span>}
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 p-2 flex flex-col gap-2 shrink-0">
+        <div className={`flex items-center gap-1 ${expanded ? 'justify-start' : 'flex-col'}`}>
           <button onClick={handleSignOut} title="Sign out" className="action-menu__trigger">
             <LogOut size={16} />
           </button>
           {expanded && <span className="text-xs text-slate-400 ml-1">Sign out</span>}
         </div>
       </div>
+
+
     </aside>
   );
 }
