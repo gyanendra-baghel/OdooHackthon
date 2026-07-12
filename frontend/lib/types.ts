@@ -100,6 +100,12 @@ export interface DashboardData {
   updatedAt: string;
 }
 
+export interface DashboardFilterOptions {
+  types: string[];
+  statuses: VehicleStatus[];
+  regions: string[];
+}
+
 export interface AnalyticsData {
   fuelEfficiency: { name: string; efficiency: number }[];
   costBreakdown: { name: string; fuel: number; maintenance: number }[];

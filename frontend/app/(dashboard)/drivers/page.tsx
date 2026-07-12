@@ -5,11 +5,11 @@ import { api, apiError } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import type { Driver, Role } from '@/lib/types';
 import type { DriverInput } from '@/lib/validations/driver';
-import PageHeader from '@/components/shared/PageHeader';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import DriverTable from '@/components/drivers/DriverTable';
 import DriverForm from '@/components/drivers/DriverForm';
+import { Button } from '@/components/ui/button';
 
 export default function DriversPage() {
   const { data: session } = useSession();
@@ -68,27 +68,29 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Drivers"
-        subtitle={`${drivers.length} drivers`}
-        action={canManage ? { label: '+ New Driver', onClick: () => { setEditing(undefined); setModalOpen(true); } } : undefined}
-      />
       {error && <p className="entity-form__error mb-4">{error}</p>}
 
-      <FilterBar
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search drivers..."
-        values={{ status }}
-        onChange={(_k, v) => setStatus(v)}
-        filters={[
-          {
-            key: 'status',
-            label: 'Status',
-            options: ['AVAILABLE', 'ON_TRIP', 'OFF_DUTY', 'SUSPENDED'].map((s) => ({ label: s, value: s })),
-          },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          searchPlaceholder="Search drivers..."
+          values={{ status }}
+          onChange={(_k, v) => setStatus(v)}
+          filters={[
+            {
+              key: 'status',
+              label: 'Status',
+              options: ['AVAILABLE', 'ON_TRIP', 'OFF_DUTY', 'SUSPENDED'].map((s) => ({ label: s, value: s })),
+            },
+          ]}
+        />
+        {canManage && (
+          <Button onClick={() => { setEditing(undefined); setModalOpen(true); }}>
+            + New Driver
+          </Button>
+        )}
+      </div>
 
       <DriverTable
         data={filtered}

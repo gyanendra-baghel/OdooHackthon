@@ -1,29 +1,89 @@
 import { Request, Response } from 'express';
+import { Prisma, VehicleStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { asyncHandler } from '../lib/http';
+import { asyncHandler, str } from '../lib/http';
+
+const VEHICLE_STATUSES: VehicleStatus[] = ['AVAILABLE', 'ON_TRIP', 'IN_SHOP', 'RETIRED'];
+
+function cleanQueryValue(value: unknown) {
+  const parsed = str(value)?.trim();
+  return parsed || undefined;
+}
+
+function dashboardVehicleWhere(query: Request['query']): Prisma.VehicleWhereInput {
+  const type = cleanQueryValue(query.type);
+  const status = cleanQueryValue(query.status);
+  const region = cleanQueryValue(query.region);
+
+  return {
+    ...(type ? { type } : {}),
+    ...(status && VEHICLE_STATUSES.includes(status as VehicleStatus)
+      ? { status: status as VehicleStatus }
+      : {}),
+    ...(region ? { region } : {}),
+  };
+}
+
+// GET /api/reports/dashboard/options -> distinct filter values for dashboard controls
+export const getDashboardOptions = asyncHandler(async (_req: Request, res: Response) => {
+  const [types, regions] = await Promise.all([
+    prisma.vehicle.findMany({
+      distinct: ['type'],
+      select: { type: true },
+      where: { NOT: { type: '' } },
+      orderBy: { type: 'asc' },
+    }),
+    prisma.vehicle.findMany({
+      distinct: ['region'],
+      select: { region: true },
+      where: { region: { not: null } },
+      orderBy: { region: 'asc' },
+    }),
+  ]);
+
+  res.json({
+    types: types.map((v) => v.type).filter(Boolean),
+    statuses: VEHICLE_STATUSES,
+    regions: regions.map((v) => v.region).filter(Boolean),
+  });
+});
 
 // GET /api/reports/dashboard  -> north-star KPIs + fleet status split + recent trips
-export const getDashboard = asyncHandler(async (_req: Request, res: Response) => {
-  const [vehicles, drivers, activeTrips, inShop, recentTrips, tripsTotal, completedTotal] =
+export const getDashboard = asyncHandler(async (req: Request, res: Response) => {
+  const vehicleWhere = dashboardVehicleWhere(req.query);
+  const filtersActive = Object.keys(vehicleWhere).length > 0;
+  const vehicles = await prisma.vehicle.findMany({ where: vehicleWhere });
+  const vehicleIds = vehicles.map((v) => v.id);
+  const tripWhere: Prisma.TripWhereInput = filtersActive ? { vehicleId: { in: vehicleIds } } : {};
+  const filteredDriverWhere: Prisma.DriverWhereInput = {
+    status: { in: ['AVAILABLE', 'ON_TRIP'] },
+    trips: { some: { vehicleId: { in: vehicleIds } } },
+  };
+
+  const [totalDrivers, driversOnDuty, activeTrips, inShop, recentTrips, tripsTotal, completedTotal] =
     await Promise.all([
-      prisma.vehicle.findMany(),
-      prisma.driver.findMany(),
-      prisma.trip.count({ where: { status: 'DISPATCHED' } }),
-      prisma.vehicle.count({ where: { status: 'IN_SHOP' } }),
+      filtersActive
+        ? prisma.driver.count({ where: { trips: { some: { vehicleId: { in: vehicleIds } } } } })
+        : prisma.driver.count(),
+      filtersActive
+        ? prisma.driver.count({ where: filteredDriverWhere })
+        : prisma.driver.count({ where: { status: { in: ['AVAILABLE', 'ON_TRIP'] } } }),
+      prisma.trip.count({ where: { ...tripWhere, status: 'DISPATCHED' } }),
+      prisma.vehicle.count({ where: { ...vehicleWhere, status: 'IN_SHOP' } }),
       prisma.trip.findMany({
+        where: tripWhere,
         include: { vehicle: true, driver: true },
         orderBy: { createdAt: 'desc' },
         take: 10,
       }),
-      prisma.trip.count(),
-      prisma.trip.count({ where: { status: 'COMPLETED' } }),
+      prisma.trip.count({ where: tripWhere }),
+      prisma.trip.count({ where: { ...tripWhere, status: 'COMPLETED' } }),
     ]);
 
   const fleetSize = vehicles.filter((v) => v.status !== 'RETIRED').length;
   const onTrip = vehicles.filter((v) => v.status === 'ON_TRIP').length;
   const available = vehicles.filter((v) => v.status === 'AVAILABLE').length;
   const utilization = fleetSize > 0 ? Math.round((onTrip / fleetSize) * 100) : 0;
-  const driversOnDuty = drivers.filter((d) => d.status === 'AVAILABLE' || d.status === 'ON_TRIP').length;
 
   res.json({
     kpis: {
@@ -33,7 +93,7 @@ export const getDashboard = asyncHandler(async (_req: Request, res: Response) =>
       driversOnDuty,
     },
     fleetStatus: { available, onTrip, inShop },
-    totals: { vehicles: vehicles.length, drivers: drivers.length, trips: tripsTotal, completedTrips: completedTotal },
+    totals: { vehicles: vehicles.length, drivers: totalDrivers, trips: tripsTotal, completedTrips: completedTotal },
     recentTrips,
     updatedAt: new Date().toISOString(),
   });

@@ -5,12 +5,12 @@ import { api, apiError } from '@/lib/api';
 import { useSession } from '@/lib/auth-client';
 import type { MaintenanceLog, Role } from '@/lib/types';
 import type { MaintenanceInput } from '@/lib/validations/maintenance';
-import PageHeader from '@/components/shared/PageHeader';
 import FilterBar from '@/components/shared/FilterBar';
 import FormModal from '@/components/shared/FormModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import MaintenanceTable from '@/components/maintenance/MaintenanceTable';
 import MaintenanceForm from '@/components/maintenance/MaintenanceForm';
+import { Button } from '@/components/ui/button';
 
 export default function MaintenancePage() {
   const { data: session } = useSession();
@@ -60,24 +60,22 @@ export default function MaintenancePage() {
 
   return (
     <div>
-      <PageHeader
-        title="Maintenance"
-        subtitle={`${logs.filter((m) => m.status === 'ACTIVE').length} active`}
-        action={canManage ? { label: '+ New Log', onClick: () => setCreateOpen(true) } : undefined}
-      />
       {error && <p className="entity-form__error mb-4">{error}</p>}
 
-      <FilterBar
-        values={{ status }}
-        onChange={(_k, v) => setStatus(v)}
-        filters={[
-          {
-            key: 'status',
-            label: 'Status',
-            options: ['ACTIVE', 'CLOSED'].map((s) => ({ label: s, value: s })),
-          },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <FilterBar
+          values={{ status }}
+          onChange={(_k, v) => setStatus(v)}
+          filters={[
+            {
+              key: 'status',
+              label: 'Status',
+              options: ['ACTIVE', 'CLOSED'].map((s) => ({ label: s, value: s })),
+            },
+          ]}
+        />
+        {canManage && <Button onClick={() => setCreateOpen(true)}>+ New Log</Button>}
+      </div>
 
       <MaintenanceTable data={filtered} isLoading={loading} canManage={canManage} onClose={setClosing} />
 

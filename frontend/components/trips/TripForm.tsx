@@ -1,11 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, type Resolver, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { api, apiError } from '@/lib/api';
 import { tripSchema, type TripInput } from '@/lib/validations/trip';
 import type { Driver, Vehicle } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface Props {
   onSubmit: (data: TripInput) => Promise<void>;
@@ -19,11 +29,12 @@ export default function TripForm({ onSubmit, onCancel }: Props) {
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<TripInput>({ resolver: zodResolver(tripSchema) as any });
+  } = useForm<TripInput>({ resolver: zodResolver(tripSchema) as Resolver<TripInput> });
 
   useEffect(() => {
     Promise.all([api.get<Vehicle[]>('/vehicles/available'), api.get<Driver[]>('/drivers/available')])
@@ -51,61 +62,81 @@ export default function TripForm({ onSubmit, onCancel }: Props) {
       {loadErr && <p className="entity-form__error">{loadErr}</p>}
       <div className="form-grid">
         <div>
-          <label>Source</label>
-          <input {...register('source')} />
+          <Label>Source</Label>
+          <Input {...register('source')} />
           {errors.source && <p className="entity-form__error">{errors.source.message}</p>}
         </div>
         <div>
-          <label>Destination</label>
-          <input {...register('destination')} />
+          <Label>Destination</Label>
+          <Input {...register('destination')} />
           {errors.destination && <p className="entity-form__error">{errors.destination.message}</p>}
         </div>
         <div>
-          <label>Vehicle (available only)</label>
-          <select {...register('vehicleId')}>
-            <option value="">Select vehicle</option>
-            {vehicles.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name} — {v.registrationNumber} ({v.maxLoadCapacity} kg)
-              </option>
-            ))}
-          </select>
+          <Label>Vehicle (available only)</Label>
+          <Controller
+            control={control}
+            name="vehicleId"
+            render={({ field }) => (
+              <Select value={field.value || ''} onValueChange={field.onChange}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select vehicle" />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicles.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.name} — {v.registrationNumber} ({v.maxLoadCapacity} kg)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
           {errors.vehicleId && <p className="entity-form__error">{errors.vehicleId.message}</p>}
         </div>
         <div>
-          <label>Driver (available only)</label>
-          <select {...register('driverId')}>
-            <option value="">Select driver</option>
-            {drivers.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} — {d.licenseNumber}
-              </option>
-            ))}
-          </select>
+          <Label>Driver (available only)</Label>
+          <Controller
+            control={control}
+            name="driverId"
+            render={({ field }) => (
+              <Select value={field.value || ''} onValueChange={field.onChange}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select driver" />
+                </SelectTrigger>
+                <SelectContent>
+                  {drivers.map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.name} — {d.licenseNumber}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
           {errors.driverId && <p className="entity-form__error">{errors.driverId.message}</p>}
         </div>
         <div>
-          <label>Cargo Weight (kg)</label>
-          <input type="number" step="any" {...register('cargoWeight')} />
+          <Label>Cargo Weight (kg)</Label>
+          <Input type="number" step="any" {...register('cargoWeight')} />
           {errors.cargoWeight && <p className="entity-form__error">{errors.cargoWeight.message}</p>}
         </div>
         <div>
-          <label>Planned Distance (km)</label>
-          <input type="number" step="any" {...register('plannedDistance')} />
+          <Label>Planned Distance (km)</Label>
+          <Input type="number" step="any" {...register('plannedDistance')} />
           {errors.plannedDistance && <p className="entity-form__error">{errors.plannedDistance.message}</p>}
         </div>
         <div>
-          <label>Revenue (₹)</label>
-          <input type="number" step="any" {...register('revenue')} />
+          <Label>Revenue (₹)</Label>
+          <Input type="number" step="any" {...register('revenue')} />
         </div>
       </div>
       <div className="form-modal__footer">
-        <button type="button" className="btn-secondary" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
-        </button>
-        <button type="submit" className="btn-primary" disabled={isSubmitting}>
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
           Create trip (Draft)
-        </button>
+        </Button>
       </div>
     </form>
   );

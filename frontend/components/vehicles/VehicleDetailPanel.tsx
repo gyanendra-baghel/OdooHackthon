@@ -1,9 +1,16 @@
 'use client';
 
-import * as Dialog from '@radix-ui/react-dialog';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { inr, num, fmtDate } from '@/lib/utils';
 import type { Vehicle } from '@/lib/types';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
 
 interface FullVehicle extends Vehicle {
   trips?: { id: string; source: string; destination: string; status: string; createdAt: string }[];
@@ -18,17 +25,15 @@ export default function VehicleDetailPanel({
   onClose: () => void;
 }) {
   return (
-    <Dialog.Root open={!!vehicle} onOpenChange={(o) => !o && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="fixed right-0 top-0 h-full w-96 max-w-full bg-white border-l border-slate-200 shadow-sm z-50 overflow-y-auto p-6">
+    <Sheet open={!!vehicle} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-96 max-w-full overflow-y-auto p-6 sm:max-w-md">
           {vehicle && (
             <>
-              <div className="flex items-center justify-between mb-5">
-                <Dialog.Title className="text-base font-semibold text-slate-800">{vehicle.name}</Dialog.Title>
+              <SheetHeader className="mb-5 flex-row items-center justify-between p-0 pr-8">
+                <SheetTitle>{vehicle.name}</SheetTitle>
                 <StatusBadge status={vehicle.status} />
-              </div>
-              <Dialog.Description className="sr-only">Vehicle detail</Dialog.Description>
+              </SheetHeader>
+              <SheetDescription className="sr-only">Vehicle detail</SheetDescription>
               <div className="detail-panel">
                 <div className="detail-panel__field">
                   <label>Registration</label>
@@ -74,14 +79,13 @@ export default function VehicleDetailPanel({
                 </div>
               </div>
               <div className="mt-6">
-                <button className="btn-secondary w-full justify-center" onClick={onClose}>
+                <Button variant="outline" className="w-full" onClick={onClose}>
                   Close
-                </button>
+                </Button>
               </div>
             </>
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </SheetContent>
+    </Sheet>
   );
 }

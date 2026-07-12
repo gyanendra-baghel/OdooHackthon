@@ -1,7 +1,13 @@
 'use client';
 
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 
 export interface Action {
   label: string;
@@ -12,28 +18,26 @@ export interface Action {
 export default function ActionMenu({ actions }: { actions: Action[] }) {
   if (actions.length === 0) return null;
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <button className="action-menu__trigger" aria-label="Actions">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Actions">
           <MoreHorizontal size={16} />
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content className="action-menu__content" align="end" sideOffset={4}>
-          {actions.map((a) => (
-            <DropdownMenu.Item
-              key={a.label}
-              className={`action-menu__item ${a.variant === 'destructive' ? 'action-menu__item--destructive' : ''}`}
-              onSelect={(e) => {
-                e.preventDefault();
-                a.onClick();
-              }}
-            >
-              {a.label}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={4}>
+        {actions.map((a) => (
+          <DropdownMenuItem
+            key={a.label}
+            variant={a.variant === 'destructive' ? 'destructive' : 'default'}
+            onSelect={(e) => {
+              e.preventDefault();
+              a.onClick();
+            }}
+          >
+            {a.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

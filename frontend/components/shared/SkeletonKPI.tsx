@@ -1,3 +1,5 @@
+import { Skeleton } from '@/components/ui/skeleton';
+
 export default function SkeletonKPI() {
-  return <div className="skeleton-kpi" />;
+  return <Skeleton className="h-28 rounded-lg" />;
 }

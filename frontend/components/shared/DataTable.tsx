@@ -10,12 +10,25 @@ import {
 } from '@tanstack/react-table';
 import { useState } from 'react';
 import SkeletonTable from './SkeletonTable';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 interface Props<T> {
-  columns: ColumnDef<T, any>[];
+  columns: ColumnDef<T, unknown>[];
   data: T[];
   isLoading?: boolean;
   emptyMessage?: string;
+}
+
+interface ColumnMeta {
+  numeric?: boolean;
 }
 
 export default function DataTable<T>({ columns, data, isLoading, emptyMessage = 'No records found.' }: Props<T>) {
@@ -30,57 +43,60 @@ export default function DataTable<T>({ columns, data, isLoading, emptyMessage = 
   });
 
   return (
-    <div className="overflow-x-auto border border-slate-200 rounded-lg bg-white">
-      <table className="data-table">
-        <thead className="data-table__header">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <Table>
+        <TableHeader className="sticky top-0 z-10 bg-card">
           {table.getHeaderGroups().map((hg) => (
-            <tr key={hg.id}>
+            <TableRow key={hg.id}>
               {hg.headers.map((header) => {
-                const numeric = (header.column.columnDef.meta as any)?.numeric;
+                const numeric = (header.column.columnDef.meta as ColumnMeta | undefined)?.numeric;
                 return (
-                  <th
+                  <TableHead
                     key={header.id}
-                    className={numeric ? 'numeric' : ''}
+                    className={cn(
+                      'px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground',
+                      numeric && 'text-right'
+                    )}
                     onClick={header.column.getToggleSortingHandler()}
                     style={{ cursor: header.column.getCanSort() ? 'pointer' : 'default' }}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                     {{ asc: ' ▲', desc: ' ▼' }[header.column.getIsSorted() as string] ?? ''}
-                  </th>
+                  </TableHead>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </thead>
+        </TableHeader>
         {isLoading ? (
           <SkeletonTable rows={5} cols={columns.length} />
         ) : (
-          <tbody>
+          <TableBody>
             {table.getRowModel().rows.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className="data-table__cell">
+              <TableRow>
+                <TableCell colSpan={columns.length} className="px-4 py-8">
                   <div className="empty-state">
                     <p>{emptyMessage}</p>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="data-table__row">
+                <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => {
-                    const numeric = (cell.column.columnDef.meta as any)?.numeric;
+                    const numeric = (cell.column.columnDef.meta as ColumnMeta | undefined)?.numeric;
                     return (
-                      <td key={cell.id} className={`data-table__cell ${numeric ? 'numeric' : ''}`}>
+                      <TableCell key={cell.id} className={cn('px-4 py-3 text-slate-700', numeric && 'text-right tabular-nums')}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                </tr>
+                </TableRow>
               ))
             )}
-          </tbody>
+          </TableBody>
         )}
-      </table>
+      </Table>
     </div>
   );
 }

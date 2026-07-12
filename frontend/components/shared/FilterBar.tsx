@@ -1,5 +1,14 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
 export interface FilterConfig {
   key: string;
   label: string;
@@ -26,22 +35,28 @@ export default function FilterBar({
   return (
     <div className="filter-bar">
       {onSearch && (
-        <input
+        <Input
           type="search"
           placeholder={searchPlaceholder}
           value={search ?? ''}
           onChange={(e) => onSearch(e.target.value)}
+          className="w-64"
         />
       )}
       {filters.map((f) => (
-        <select key={f.key} value={values[f.key] ?? ''} onChange={(e) => onChange(f.key, e.target.value)}>
-          <option value="">{f.label}: All</option>
+        <Select key={f.key} value={values[f.key] || 'all'} onValueChange={(value) => onChange(f.key, value === 'all' ? '' : value)}>
+          <SelectTrigger className="min-w-40">
+            <SelectValue placeholder={`${f.label}: All`} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{f.label}: All</SelectItem>
           {f.options.map((o) => (
-            <option key={o.value} value={o.value}>
+            <SelectItem key={o.value} value={o.value}>
               {o.label}
-            </option>
+            </SelectItem>
           ))}
-        </select>
+          </SelectContent>
+        </Select>
       ))}
     </div>
   );

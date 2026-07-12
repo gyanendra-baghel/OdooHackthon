@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { api, apiError } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 export default function ExportButton() {
   const [loading, setLoading] = useState(false);
@@ -25,8 +26,8 @@ export default function ExportButton() {
   };
 
   return (
-    <button className="export-btn" onClick={handleExport} disabled={loading}>
+    <Button variant="outline" onClick={handleExport} disabled={loading}>
       <Download size={14} /> {loading ? 'Exporting…' : 'Export CSV'}
-    </button>
+    </Button>
   );
 }
